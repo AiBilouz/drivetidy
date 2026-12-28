@@ -1,4 +1,4 @@
-DriveTidy 2.0 - Smart Drive Analyzer & Organizer (portable, Windows 10/11 64-bit)
+DriveTidy 2.1 - Smart Drive Analyzer & Organizer (portable, Windows 10/11 64-bit)
 =================================================================================
 
 NOTHING TO INSTALL. Everything it needs (Python 3.12, Qt 6, Pillow, HEIC support,
@@ -11,11 +11,13 @@ music tags, Visual C++ runtime) is bundled inside this folder.
 
 You can keep the folder anywhere, even on a USB stick, and run it on any Windows PC.
 
-What's new in DriveTidy 2.0:
-  - Polished Accordion Workspace with custom crisp vector icons, smooth expand/collapse
-    animations, quick-jump stepper bar, single-open Focus Mode, Dark Midnight / Crisp
-    Light themes, floating toast feedback, and Spotlight-style Ctrl+K Command Palette.
-  - Effortless Quick-Start: clickable Visual Drive Cards with live capacity gauges +
+What's new in DriveTidy 2.1:
+  - Precision Storage Instrument Redesign: Obsidian Graphite & Signal Amber dark theme
+    and Alabaster Parchment & Burnished Copper light theme, Bahnschrift + Consolas
+    tabular telemetry, indexed 01-06 architectural accordions, flat tab-rail navigation,
+    unified hairline Metric Ledger, calibrated 270-degree Health Dial, matte mineral
+    Storage Treemap, and machined checkboxes.
+  - Effortless Quick-Start: clickable Hardware Drive Cards with live capacity gauges +
     full-window Drag-and-Drop (drop any folder or drive straight onto DriveTidy!).
   - Drive Health Score (0-100) with animated ring gauge, 1-click Smart Auto-Tidy banner,
     interactive Visual Storage Treemap & Category Bars, Year Timeline chart, and

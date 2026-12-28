@@ -1,6 +1,6 @@
-; Inno Setup script for DriveTidy 2.0.0 (Windows x64, per-user installer)
+; Inno Setup script for DriveTidy 2.1.0 (Windows x64, per-user installer)
 #define MyAppName "DriveTidy"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.1.0"
 #define MyAppPublisher "AiBilouz"
 #define MyAppURL "https://github.com/AiBilouz/drivetidy"
 #define MyAppExeName "DriveTidy.exe"

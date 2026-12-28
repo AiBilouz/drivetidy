@@ -2,7 +2,7 @@
 
 **Standalone Windows Desktop USB & Hard Drive Analyzer and Organizer — Animated Accordion Workspace, Sub-Millisecond SQLite FTS5 Search, Perceptual Split-Wipe Photo Deduplication, Auto-Pause on Drive Disconnect, and One-Click Undo.**
 
-[![Release](https://img.shields.io/github/v/release/AiBilouz/drivetidy?color=3b82f6&style=flat-square)](https://github.com/AiBilouz/drivetidy/releases/latest)
+[![Release](https://img.shields.io/github/v/release/AiBilouz/drivetidy?color=e59a2b&style=flat-square)](https://github.com/AiBilouz/drivetidy/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0b0c0e?style=flat-square)](https://github.com/AiBilouz/drivetidy/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34d399?style=flat-square)](LICENSE)
 
@@ -14,28 +14,28 @@ Grab the latest standalone builds from **[GitHub Releases](https://github.com/Ai
 
 | Artifact | Best For |
 | --- | --- |
-| **`DriveTidy-2.0.0-Setup-x64.exe`** | **Recommended** — One-click per-user Windows installer with Desktop & Start Menu shortcuts and instant launch (no UAC admin prompt required). |
-| **`DriveTidy-2.0.0-Portable-x64.zip`** | Zero-install portable folder archive — extract anywhere (even onto a USB drive) and double-click `DriveTidy.exe`. |
+| **`DriveTidy-2.1.0-Setup-x64.exe`** | **Recommended** — One-click per-user Windows installer with Desktop & Start Menu shortcuts and instant launch (no UAC admin prompt required). |
+| **`DriveTidy-2.1.0-Portable-x64.zip`** | Zero-install portable folder archive — extract anywhere (even onto a USB drive) and double-click `DriveTidy.exe`. |
 | **`SHA256SUMS.txt`** | Cryptographic SHA-256 verification checksums for release binaries. |
 
 ---
 
 ## Interface Preview
 
-### Overview, Drive Health Score & Interactive Storage Treemap (Dark Midnight)
+### Overview, Calibrated Health Dial & Matte Storage Map (Obsidian Graphite)
 ![DriveTidy Overview & Storage Treemap](docs/screenshots/overview-treemap-dark.png)
 
 ### Perceptual Photo Deduplication & Split-Wipe Curtain Comparison
 ![DriveTidy Duplicates & Split-Wipe Compare](docs/screenshots/duplicates-splitwipe-dark.png)
 
-### Sub-Millisecond SQLite FTS5 Smart File Explorer & Power Search
+### Sub-Millisecond SQLite FTS5 File Explorer & Power Search
 ![DriveTidy SQLite FTS5 File Explorer](docs/screenshots/explorer-fts5-dark.png)
 
-### Visual Smart Organizer Presets, Before → After Banner & Folder Tree Preview
-![DriveTidy Smart Organizer & Folder Tree](docs/screenshots/organize-presets-dark.png)
+### Organizer Presets, Before → After Diff & Folder Tree Preview
+![DriveTidy Organizer & Folder Tree](docs/screenshots/organize-presets-dark.png)
 
-### Spotlight Command Palette (`Ctrl+K`) & Crisp Porcelain Light Theme
-| Spotlight Command Palette (`Ctrl+K`) | Crisp Porcelain (Light Mode) |
+### Command Palette (`Ctrl+K`) & Alabaster Parchment Light Theme
+| Command Palette (`Ctrl+K`) | Alabaster Parchment (Light Mode) |
 | --- | --- |
 | ![Command Palette](docs/screenshots/command-palette-dark.png) | ![Light Theme](docs/screenshots/overview-light.png) |
 
@@ -46,8 +46,8 @@ Grab the latest standalone builds from **[GitHub Releases](https://github.com/Ai
 
 ## Key Features
 
-- **Polished Animated Accordion Workspace & Visual Quick-Start**
-  - Clean 6-section collapsible accordion workflow (*Overview & Health*, *Smart File Explorer*, *Duplicates & Similar Photos*, *Protected Bundles*, *Smart Organizer*, *Quarantine & Undo*) with smooth expand/collapse animations, quick-jump stepper bar, optional single-open **Focus Mode**, Dark Midnight / Crisp Porcelain Light themes (`Ctrl+T`), floating toast feedback, clickable **Visual Drive Cards** with live capacity gauges, and full-window **Drag-and-Drop**.
+- **Precision Storage Instrument Interface & Architectural Accordions**
+  - Clean 6-section indexed accordion workflow (`01 Overview` through `06 Quarantine`) with smooth expand/collapse animations, flat tab-rail navigation, optional single-open **Focus Mode**, **Obsidian Graphite & Signal Amber** dark theme and **Alabaster Parchment** light theme (`Ctrl+T`), unified Metric Ledger, hardware drive cards, and full-window **Drag-and-Drop**.
 - **High-Speed Indexing & Sub-Millisecond SQLite FTS5 Search (`Ctrl+F` / `Ctrl+K`)**
   - Zero-extra-syscall 4-worker parallel `os.scandir()` traversal paired with slotted low-memory `FileRecord` structures and parallel staged BLAKE2b hashing (`size → head/mid/tail partial → C-speed file_digest`).
   - Persistent SQLite WAL incremental metadata & hash cache (`%LOCALAPPDATA%\DriveTidy\index_cache.db`) keyed by `(size, mtime_ns)` so repeat scans skip unchanged files and hashes automatically.
@@ -105,7 +105,7 @@ DriveTidy/
 │           ├── models.py            # High-performance Qt table models for Explorer & Plan preview
 │           ├── support.py           # Async ThumbnailManager, Worker thread bridge & Windows drive API
 │           ├── icons.py             # Crisp vector QPainter icon badges
-│           └── theme.py             # Dark Midnight & Crisp Porcelain Light QSS design tokens
+│           └── theme.py             # Obsidian Graphite & Alabaster Parchment QSS design tokens
 └── README.txt                       # Portable distribution quick-start guide
 scripts/
 ├── drivetidy.iss                    # Inno Setup per-user Windows x64 installer definition

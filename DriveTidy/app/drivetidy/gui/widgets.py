@@ -1,20 +1,22 @@
-"""Polished, interactive Qt 6 widgets for DriveTidy 2.0:
-- Animated AccordionSection & AccordionStack with crisp vector icon badges
-- DriveTileCard, DropFolderTile & full-window DropOverlay
-- AnimatedHealthRingWidget & interactive Squarified StorageTreemapWidget
-- Interactive CategoryBarsWidget & TimelineChartWidget
-- Side-by-Side + Interactive Split-Wipe Curtain PhotoCompareWidget
-- Visual PresetCard & BeforeAfterBanner
-- Floating ToastNotification & Spotlight-style Ctrl+K CommandPaletteDialog
+"""Precision Storage Instrument Qt 6 widgets for DriveTidy 2.0:
+- Architectural AccordionSection (monospaced index, hairline rule, unboxed glyph) & AccordionStack
+- Hardware DriveTileCard, DropFolderTile & matte DropOverlay
+- Unified MetricLedger cell (StatCard) & hairline DiskUsageBar
+- Calibrated Instrument Dial HealthRingWidget (270° arc + degree ticks)
+- Matte Architectural StorageTreemapWidget, CategoryBarsWidget & TimelineChartWidget
+- Side-by-Side + Split-Wipe Curtain PhotoCompareWidget
+- Restrained PresetCard, BeforeAfterBanner, Toast, CommandPalette, JobStatusBanner & Diagnostics
 """
 from __future__ import annotations
+
+import math
 
 from PySide6.QtCore import (
     QEasingCurve, QEvent, QParallelAnimationGroup, QPointF, QPropertyAnimation,
     QRectF, QSize, Qt, QTimer, Property, Signal,
 )
 from PySide6.QtGui import (
-    QBrush, QColor, QCursor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
+    QColor, QCursor, QFont, QPainter, QPainterPath, QPen, QPixmap,
 )
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFrame, QHBoxLayout,
@@ -26,20 +28,20 @@ from PySide6.QtWidgets import (
 from ..categories import CATEGORY_COLORS
 from ..resilience import ErrorEntry, log_dir
 from ..scanner import FileRecord, human_size
-from .icons import IconBadge, draw_icon
+from .icons import GlyphIcon, IconBadge, draw_icon
 from .support import DriveInfo, ThumbnailManager, open_file, reveal
 from .theme import get_palette
 
 
 # --------------------------------------------------------------------------- rotating chevron
 class ChevronIcon(QWidget):
-    """Crisp vector chevron that smoothly rotates 0° (collapsed) -> 90° (expanded)."""
+    """Crisp hairline vector chevron that smoothly rotates 0° (collapsed) -> 90° (expanded)."""
 
-    def __init__(self, expanded: bool = False, color: str = "#8899B4", parent=None):
+    def __init__(self, expanded: bool = False, color: str = "#7A828F", parent=None):
         super().__init__(parent)
         self._angle = 90.0 if expanded else 0.0
         self._color = QColor(color)
-        self.setFixedSize(18, 18)
+        self.setFixedSize(16, 16)
 
     def _get_angle(self) -> float:
         return self._angle
@@ -59,20 +61,20 @@ class ChevronIcon(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.translate(self.width() / 2.0, self.height() / 2.0)
         p.rotate(self._angle)
-        pen = QPen(self._color, 2.0, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+        pen = QPen(self._color, 1.7, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
         p.setPen(pen)
         path = QPainterPath()
-        path.moveTo(-2.5, -4.5)
-        path.lineTo(3.0, 0.0)
-        path.lineTo(-2.5, 4.5)
+        path.moveTo(-2.2, -4.0)
+        path.lineTo(2.6, 0.0)
+        path.lineTo(-2.2, 4.0)
         p.drawPath(path)
         p.end()
 
 
-# --------------------------------------------------------------------------- animated accordion section
+# --------------------------------------------------------------------------- architectural accordion section
 class AccordionSection(QFrame):
-    """Polished animated collapsible accordion section with vector icon badge,
-    live telemetry subtitle, status pill, and optional header quick-action."""
+    """Editorial collapsible accordion section with monospaced index, unboxed vector glyph,
+    quiet telemetry subtitle, and flat monospaced status tag."""
 
     toggled = Signal(str, bool)
 
@@ -82,9 +84,10 @@ class AccordionSection(QFrame):
         title: str,
         subtitle: str = "",
         icon_name: str = "health",
-        accent_color: str = "#3B82F6",
+        accent_color: str = "#E59A2B",
         expanded: bool = False,
         nested: bool = False,
+        index_label: str = "",
         parent=None,
     ):
         super().__init__(parent)
@@ -106,29 +109,36 @@ class AccordionSection(QFrame):
         self.header.setProperty("expanded", expanded)
         self.header.setCursor(QCursor(Qt.PointingHandCursor))
         self.header.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.header.setMinimumHeight(48 if nested else 62)
+        self.header.setMinimumHeight(42 if nested else 54)
         self.header.installEventFilter(self)
 
         hl = QHBoxLayout(self.header)
-        hl.setContentsMargins(14 if nested else 16, 10 if nested else 12, 14 if nested else 16, 10 if nested else 12)
-        hl.setSpacing(12)
+        hl.setContentsMargins(12 if nested else 14, 8 if nested else 10, 12 if nested else 14, 8 if nested else 10)
+        hl.setSpacing(10)
 
+        # Subtle 2px hairline indicator visible only when expanded
         self._accent_bar = QFrame()
-        self._accent_bar.setFixedWidth(4 if not nested else 3)
-        self._accent_bar.setFixedHeight(30 if not nested else 20)
+        self._accent_bar.setFixedWidth(2)
+        self._accent_bar.setFixedHeight(18 if nested else 24)
         self._accent_bar.setStyleSheet(self._accent_bar_style())
         hl.addWidget(self._accent_bar)
 
         self._chevron = ChevronIcon(expanded=expanded)
         hl.addWidget(self._chevron)
 
-        self.icon_badge = IconBadge(icon_name, accent_color, size=26 if nested else 34)
-        self.icon_badge.set_active(expanded)
-        hl.addWidget(self.icon_badge)
+        self._idx_lbl: QLabel | None = None
+        if index_label and not nested:
+            self._idx_lbl = QLabel(index_label, objectName="accIndex")
+            self._idx_lbl.setProperty("expanded", expanded)
+            self._idx_lbl.setFixedWidth(20)
+            hl.addWidget(self._idx_lbl)
+
+        self.glyph = GlyphIcon(icon_name, color="#7A828F", size=15 if nested else 17, stroke=1.65)
+        hl.addWidget(self.glyph)
 
         text_col = QVBoxLayout()
         text_col.setContentsMargins(0, 0, 0, 0)
-        text_col.setSpacing(2)
+        text_col.setSpacing(1)
         self.title_label = QLabel(title, objectName="subAccTitle" if nested else "accTitle")
         self.title_label.setMinimumWidth(0)
         self.title_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
@@ -161,7 +171,7 @@ class AccordionSection(QFrame):
 
         self._body = QWidget()
         self.content_layout = QVBoxLayout(self._body)
-        pad = 14 if nested else 18
+        pad = 14 if nested else 16
         self.content_layout.setContentsMargins(pad, pad, pad, pad)
         self.content_layout.setSpacing(12)
         wrap_lay.addWidget(self._body)
@@ -169,10 +179,10 @@ class AccordionSection(QFrame):
 
         self._anim_group = QParallelAnimationGroup(self)
         self._h_anim = QPropertyAnimation(self._body_wrap, b"maximumHeight", self)
-        self._h_anim.setDuration(220)
+        self._h_anim.setDuration(200)
         self._h_anim.setEasingCurve(QEasingCurve.OutCubic)
         self._r_anim = QPropertyAnimation(self._chevron, b"angle", self)
-        self._r_anim.setDuration(190)
+        self._r_anim.setDuration(175)
         self._r_anim.setEasingCurve(QEasingCurve.OutCubic)
         self._anim_group.addAnimation(self._h_anim)
         self._anim_group.addAnimation(self._r_anim)
@@ -193,14 +203,19 @@ class AccordionSection(QFrame):
         return btn
 
     def _accent_bar_style(self) -> str:
-        col = self._accent if self._expanded else ("#26324A" if self._theme == "dark" else "#CBD5E1")
-        return f"background:{col}; border-radius:2px;"
+        p = get_palette(self._theme)
+        col = p["accent"] if self._expanded else "transparent"
+        return f"background:{col}; border-radius:1px;"
 
     def set_theme(self, theme_name: str) -> None:
         self._theme = theme_name
         p = get_palette(theme_name)
-        self._chevron.set_color(p["accent_hover"] if self._expanded else p["muted"])
+        self._chevron.set_color(p["text"] if self._expanded else p["muted"])
+        self.glyph.set_color(p["accent"] if self._expanded else p["muted"])
         self._accent_bar.setStyleSheet(self._accent_bar_style())
+        if self._idx_lbl is not None:
+            self._idx_lbl.style().unpolish(self._idx_lbl)
+            self._idx_lbl.style().polish(self._idx_lbl)
 
     def set_subtitle(self, text: str) -> None:
         self.subtitle_label.setText(text)
@@ -284,9 +299,13 @@ class AccordionSection(QFrame):
         p = get_palette(self._theme)
         self.setProperty("expanded", self._expanded)
         self.header.setProperty("expanded", self._expanded)
-        self.icon_badge.set_active(self._expanded)
+        if self._idx_lbl is not None:
+            self._idx_lbl.setProperty("expanded", self._expanded)
+            self._idx_lbl.style().unpolish(self._idx_lbl)
+            self._idx_lbl.style().polish(self._idx_lbl)
+        self.glyph.set_color(p["accent"] if self._expanded else p["muted"])
         self._accent_bar.setStyleSheet(self._accent_bar_style())
-        self._chevron.set_color(p["accent_hover"] if self._expanded else p["muted"])
+        self._chevron.set_color(p["text"] if self._expanded else p["muted"])
         for w in (self, self.header):
             w.style().unpolish(w)
             w.style().polish(w)
@@ -308,13 +327,13 @@ class AccordionStack(QScrollArea):
 
         self._container = QWidget(objectName="scrollContent")
         self._layout = QVBoxLayout(self._container)
-        self._layout.setContentsMargins(20, 16, 20, 32)
-        self._layout.setSpacing(12)
+        self._layout.setContentsMargins(18, 14, 18, 28)
+        self._layout.setSpacing(10)
         self._layout.addStretch(1)
         self.setWidget(self._container)
 
         self._scroll_anim = QPropertyAnimation(self.verticalScrollBar(), b"value", self)
-        self._scroll_anim.setDuration(240)
+        self._scroll_anim.setDuration(220)
         self._scroll_anim.setEasingCurve(QEasingCurve.OutCubic)
 
     def add_widget(self, widget: QWidget) -> None:
@@ -359,13 +378,13 @@ class AccordionStack(QScrollArea):
         else:
             self.activeChanged.emit(sid)
         if scroll:
-            QTimer.singleShot(235, lambda: self.scroll_to_section(sid))
+            QTimer.singleShot(215, lambda: self.scroll_to_section(sid))
 
     def scroll_to_section(self, sid: str) -> None:
         sec = self.sections.get(sid)
         if not sec or not sec.isVisible():
             return
-        y = max(0, sec.y() - 12)
+        y = max(0, sec.y() - 10)
         sb = self.verticalScrollBar()
         target = min(y, sb.maximum())
         self._scroll_anim.stop()
@@ -388,15 +407,16 @@ class AccordionStack(QScrollArea):
             sec.set_theme(theme_name)
 
 
-# --------------------------------------------------------------------------- Visual Drive Cards & Drop Overlay
+# --------------------------------------------------------------------------- Hardware Drive Cards & Drop Overlay
 class DriveTileCard(QFrame):
-    """Clickable visual drive tile shown on the Welcome Hero for 1-click scanning."""
+    """Restrained hardware drive card shown on the Welcome view for 1-click scanning."""
 
     clicked = Signal(str)
 
     def __init__(self, info: DriveInfo, parent=None):
         super().__init__(parent)
         self.path = info.path
+        self._is_removable = info.is_removable
         self.setObjectName("driveTile")
         self.setProperty("selected", False)
         self.setCursor(QCursor(Qt.PointingHandCursor))
@@ -405,25 +425,25 @@ class DriveTileCard(QFrame):
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 12, 14, 12)
-        lay.setSpacing(8)
+        lay.setSpacing(10)
 
         top = QHBoxLayout()
-        top.setSpacing(10)
-        accent = "#06B6D4" if info.is_removable else "#3B82F6"
-        top.addWidget(IconBadge("usb" if info.is_removable else "drive", accent, size=34))
+        top.setSpacing(9)
+        self.glyph = GlyphIcon("usb" if info.is_removable else "drive", "#8C939F", size=19)
+        top.addWidget(self.glyph)
 
         meta = QVBoxLayout()
         meta.setSpacing(1)
         title_txt = info.label.split("(")[0].strip()
-        t_lbl = QLabel(title_txt, objectName="h3")
+        t_lbl = QLabel(title_txt, objectName="h2")
         t_lbl.setMinimumWidth(0)
         meta.addWidget(t_lbl)
         k_lbl = QLabel(info.kind, objectName="cardLabel")
         meta.addWidget(k_lbl)
         top.addLayout(meta, 1)
 
-        pill = QLabel("USB" if info.is_removable else "DISK", objectName="badge")
-        pill.setProperty("tone", "info" if info.is_removable else "neutral")
+        pill = QLabel("USB" if info.is_removable else "LOCAL", objectName="badge")
+        pill.setProperty("tone", "warning" if info.is_removable else "neutral")
         top.addWidget(pill, 0, Qt.AlignTop)
         lay.addLayout(top)
 
@@ -431,11 +451,12 @@ class DriveTileCard(QFrame):
         self.usage_bar.set_usage(info.used, info.total, info.free)
         lay.addWidget(self.usage_bar)
 
-        hint = QLabel("Click to analyze →", objectName="cardLabel")
-        hint.setStyleSheet(f"color:{accent}; font-weight:600;")
-        lay.addWidget(hint)
+        self.hint_lbl = QLabel("Inspect volume →", objectName="monoMeta")
+        lay.addWidget(self.hint_lbl)
 
     def set_theme(self, theme_name: str) -> None:
+        p = get_palette(theme_name)
+        self.glyph.set_color(p["accent"] if self._is_removable else p["text_sec"])
         self.usage_bar.set_theme(theme_name)
 
     def mouseReleaseEvent(self, ev):
@@ -445,7 +466,7 @@ class DriveTileCard(QFrame):
 
 
 class DropFolderTile(QFrame):
-    """Dashed drop-zone card inviting users to drag-and-drop or browse any folder."""
+    """Hairline dashed drop-zone card inviting drag-and-drop or folder browse."""
 
     clicked = Signal()
 
@@ -461,12 +482,12 @@ class DropFolderTile(QFrame):
         lay.setSpacing(6)
         lay.setAlignment(Qt.AlignCenter)
 
-        icon = IconBadge("folder", "#8B5CF6", size=36)
-        lay.addWidget(icon, 0, Qt.AlignCenter)
-        t = QLabel("Any Folder or Drop Here", objectName="h3")
+        self.glyph = GlyphIcon("folder", "#7A828F", size=22)
+        lay.addWidget(self.glyph, 0, Qt.AlignCenter)
+        t = QLabel("Open Folder or Drop Here", objectName="h3")
         t.setAlignment(Qt.AlignCenter)
         lay.addWidget(t)
-        s = QLabel("Drag & drop a folder anywhere\nor click to browse", objectName="cardLabel")
+        s = QLabel("Drag any directory onto this window\nor click to browse", objectName="cardLabel")
         s.setAlignment(Qt.AlignCenter)
         lay.addWidget(s)
 
@@ -477,7 +498,7 @@ class DropFolderTile(QFrame):
 
 
 class DropOverlay(QWidget):
-    """Full-window glowing overlay shown while dragging a folder over DriveTidy."""
+    """Matte charcoal drop overlay with crisp Signal Amber hairline frame."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -487,71 +508,78 @@ class DropOverlay(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), QColor(9, 13, 24, 215))
+        p.fillRect(self.rect(), QColor(11, 12, 14, 224))
 
-        box = QRectF(self.width() * 0.16, self.height() * 0.22, self.width() * 0.68, self.height() * 0.56)
-        p.setBrush(QColor(22, 35, 64, 210))
-        p.setPen(QPen(QColor("#38BDF8"), 2.5, Qt.DashLine))
-        p.drawRoundedRect(box, 20, 20)
+        box = QRectF(self.width() * 0.18, self.height() * 0.24, self.width() * 0.64, self.height() * 0.52)
+        p.setBrush(QColor(21, 24, 29, 235))
+        p.setPen(QPen(QColor("#E59A2B"), 1.5, Qt.DashLine))
+        p.drawRoundedRect(box, 8, 8)
 
-        icon_r = QRectF(box.center().x() - 32, box.center().y() - 62, 64, 64)
-        draw_icon(p, "folder", icon_r, QColor("#38BDF8"), stroke=1.8)
+        icon_r = QRectF(box.center().x() - 24, box.center().y() - 56, 48, 48)
+        draw_icon(p, "folder", icon_r, QColor("#E59A2B"), stroke=1.6)
 
-        f1 = QFont(self.font())
-        f1.setPointSize(16)
+        f1 = QFont("Bahnschrift", 15)
         f1.setBold(True)
         p.setFont(f1)
-        p.setPen(QColor("#F8FAFC"))
-        p.drawText(QRectF(box.left(), box.center().y() + 14, box.width(), 32), Qt.AlignCenter,
-                   "Drop folder or drive to analyze")
+        p.setPen(QColor("#F0F1F3"))
+        p.drawText(QRectF(box.left(), box.center().y() + 8, box.width(), 30), Qt.AlignCenter,
+                   "Drop folder or drive to inspect")
 
-        f2 = QFont(self.font())
-        f2.setPointSize(10)
+        f2 = QFont("Segoe UI", 10)
         p.setFont(f2)
-        p.setPen(QColor("#94A3B8"))
-        p.drawText(QRectF(box.left(), box.center().y() + 46, box.width(), 24), Qt.AlignCenter,
-                   "Read-only smart scan — nothing is modified until you apply a plan")
+        p.setPen(QColor("#7A828F"))
+        p.drawText(QRectF(box.left(), box.center().y() + 40, box.width(), 22), Qt.AlignCenter,
+                   "Read-only scan — nothing is modified until you apply a plan")
         p.end()
 
 
-# --------------------------------------------------------------------------- KPI Stat Card
+# --------------------------------------------------------------------------- Metric Ledger Cell (StatCard)
 class StatCard(QFrame):
+    """Clean editorial telemetry cell inside the unified MetricLedger strip."""
+
     clicked = Signal()
 
-    def __init__(self, value: str, label: str, accent: str = "#3B82F6", sub: str = "", clickable: bool = True, parent=None):
+    def __init__(
+        self,
+        value: str,
+        label: str,
+        accent: str = "",
+        sub: str = "",
+        clickable: bool = True,
+        parent=None,
+    ):
         super().__init__(parent)
         self.setObjectName("statCard")
         self.setMinimumWidth(0)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         self._clickable = clickable
+        self._accent = accent
         if clickable:
             self.setCursor(QCursor(Qt.PointingHandCursor))
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(12, 11, 12, 11)
-        lay.setSpacing(10)
 
-        strip = QFrame()
-        strip.setFixedWidth(4)
-        strip.setStyleSheet(f"background:{accent}; border-radius:2px;")
-        lay.addWidget(strip)
+        col = QVBoxLayout(self)
+        col.setContentsMargins(14, 11, 14, 11)
+        col.setSpacing(3)
 
-        col = QVBoxLayout()
-        col.setSpacing(2)
-        self.val_lbl = QLabel(value, objectName="cardValue")
-        self.val_lbl.setMinimumWidth(0)
-        self.val_lbl.setStyleSheet(f"color:{accent};")
-        col.addWidget(self.val_lbl)
-        self.lbl = QLabel(label, objectName="cardLabel")
+        self.lbl = QLabel(label.upper(), objectName="microLabel")
         self.lbl.setMinimumWidth(0)
         col.addWidget(self.lbl)
+
+        self.val_lbl = QLabel(value, objectName="cardValue")
+        self.val_lbl.setMinimumWidth(0)
+        if accent:
+            self.val_lbl.setStyleSheet(f"color:{accent};")
+        col.addWidget(self.val_lbl)
+
         self.sub_lbl = QLabel(sub, objectName="cardLabel")
         self.sub_lbl.setMinimumWidth(0)
         self.sub_lbl.setVisible(bool(sub))
         col.addWidget(self.sub_lbl)
-        lay.addLayout(col, 1)
 
-    def set_value(self, value: str, sub: str | None = None) -> None:
+    def set_value(self, value: str, sub: str | None = None, highlight_color: str | None = None) -> None:
         self.val_lbl.setText(value)
+        if highlight_color is not None:
+            self.val_lbl.setStyleSheet(f"color:{highlight_color};" if highlight_color else "")
         if sub is not None:
             self.sub_lbl.setText(sub)
             self.sub_lbl.setVisible(bool(sub))
@@ -562,9 +590,9 @@ class StatCard(QFrame):
         super().mouseReleaseEvent(ev)
 
 
-# --------------------------------------------------------------------------- Disk Usage Bar
+# --------------------------------------------------------------------------- Hairline Disk Usage Bar
 class DiskUsageBar(QWidget):
-    """Compact visual storage bar for any drive or volume."""
+    """Compact hairline storage capacity readout with tabular monospace labels."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -572,8 +600,8 @@ class DiskUsageBar(QWidget):
         self._total = 0
         self._free = 0
         self._theme = "dark"
-        self.setFixedHeight(28)
-        self.setMinimumWidth(140)
+        self.setFixedHeight(26)
+        self.setMinimumWidth(148)
 
     def set_theme(self, theme_name: str) -> None:
         self._theme = theme_name
@@ -595,41 +623,40 @@ class DiskUsageBar(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         pal = get_palette(self._theme)
         ratio = max(0.0, min(1.0, self._used / self._total))
-        bar_col = "#EF4444" if ratio >= 0.92 else ("#F59E0B" if ratio >= 0.80 else "#3B82F6")
+        bar_col = pal["danger_fg"] if ratio >= 0.92 else (pal["accent"] if ratio >= 0.80 else pal["text_sec"])
 
         w = self.width()
         p.setPen(QColor(pal["muted"]))
-        font = p.font()
-        font.setPointSize(8)
+        font = QFont("Consolas", 8)
         p.setFont(font)
-        p.drawText(0, 0, w, 14, Qt.AlignLeft | Qt.AlignVCenter, f"{human_size(self._free)} free")
-        p.drawText(0, 0, w, 14, Qt.AlignRight | Qt.AlignVCenter, f"{int(ratio * 100)}% used")
+        p.drawText(0, 0, w, 13, Qt.AlignLeft | Qt.AlignVCenter, f"{human_size(self._free)} free")
+        p.drawText(0, 0, w, 13, Qt.AlignRight | Qt.AlignVCenter, f"{int(ratio * 100)}%")
 
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(pal["track"]))
-        p.drawRoundedRect(0, 17, w, 7, 3.5, 3.5)
+        p.drawRoundedRect(0, 17, w, 4, 2.0, 2.0)
         p.setBrush(QColor(bar_col))
-        p.drawRoundedRect(0, 17, max(6, int(w * ratio)), 7, 3.5, 3.5)
+        p.drawRoundedRect(0, 17, max(4, int(w * ratio)), 4, 2.0, 2.0)
         p.end()
 
 
-# --------------------------------------------------------------------------- Animated Health Ring
+# --------------------------------------------------------------------------- Precision Calibrated Instrument Dial
 class HealthRingWidget(QWidget):
-    """Animated radial Drive Health gauge (0..100) + 4 crisp sub-score bars."""
+    """Braun-inspired calibrated 270° instrument dial with fine degree ticks + 4 hairline sub-metrics."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._score = 0
         self._display_score = 0.0
         self._grade = "—"
-        self._color = "#3B82F6"
+        self._color = "#5B84A8"
         self._subscores: dict[str, int] = {}
         self._theme = "dark"
-        self.setMinimumSize(310, 146)
-        self.setMaximumHeight(160)
+        self.setMinimumSize(310, 148)
+        self.setMaximumHeight(162)
 
         self._anim = QPropertyAnimation(self, b"displayScore", self)
-        self._anim.setDuration(520)
+        self._anim.setDuration(480)
         self._anim.setEasingCurve(QEasingCurve.OutCubic)
 
     def _get_display_score(self) -> float:
@@ -664,90 +691,103 @@ class HealthRingWidget(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         pal = get_palette(self._theme)
 
-        ring_size = 124
-        rx, ry = 8, (self.height() - ring_size) // 2
-        rect = QRectF(rx + 8, ry + 8, ring_size - 16, ring_size - 16)
+        dial_sz = 128
+        rx, ry = 6, (self.height() - dial_sz) // 2
+        cx = rx + dial_sz / 2.0
+        cy = ry + dial_sz / 2.0
+        arc_rect = QRectF(rx + 8, ry + 8, dial_sz - 16, dial_sz - 16)
 
-        # Subtle inner halo
-        halo = QColor(self._color)
-        halo.setAlpha(18)
-        p.setPen(Qt.NoPen)
-        p.setBrush(halo)
-        p.drawEllipse(rect.adjusted(6, 6, -6, -6))
+        # Calibrated 270° instrument ticks (from 225° clockwise to -45°)
+        outer_r = (dial_sz - 16) / 2.0 - 9.0
+        tick_pen = QPen(QColor(pal["border"]), 1.0)
+        major_pen = QPen(QColor(pal["muted"]), 1.2)
+        for i in range(25):
+            deg = 225.0 - (270.0 * i / 24.0)
+            rad = math.radians(deg)
+            is_major = (i % 6 == 0)
+            r_in = outer_r - (5.5 if is_major else 3.0)
+            p.setPen(major_pen if is_major else tick_pen)
+            p.drawLine(
+                QPointF(cx + math.cos(rad) * r_in, cy - math.sin(rad) * r_in),
+                QPointF(cx + math.cos(rad) * outer_r, cy - math.sin(rad) * outer_r),
+            )
 
-        # Background ring
-        p.setPen(QPen(QColor(pal["track"]), 9, Qt.SolidLine, Qt.RoundCap))
+        # Background track arc (270°)
+        p.setPen(QPen(QColor(pal["track"]), 6.0, Qt.SolidLine, Qt.FlatCap))
         p.setBrush(Qt.NoBrush)
-        p.drawArc(rect, 0, 360 * 16)
+        p.drawArc(arc_rect, 225 * 16, -270 * 16)
 
-        # Animated score arc
-        p.setPen(QPen(QColor(self._color), 9, Qt.SolidLine, Qt.RoundCap))
-        span = int(-360 * 16 * (self._display_score / 100.0))
-        p.drawArc(rect, 90 * 16, span)
+        # Value arc
+        p.setPen(QPen(QColor(self._color), 6.0, Qt.SolidLine, Qt.FlatCap))
+        span = int(-270 * 16 * (self._display_score / 100.0))
+        p.drawArc(arc_rect, 225 * 16, span)
 
-        # Score number & grade
-        f_val = QFont(self.font())
-        f_val.setPointSize(19)
+        # Tabular score + tracked uppercase grade
+        f_val = QFont("Bahnschrift", 22)
         f_val.setBold(True)
         p.setFont(f_val)
         p.setPen(QColor(pal["text"]))
-        p.drawText(QRectF(rx + 14, ry + 29, ring_size - 28, 34), Qt.AlignCenter, f"{int(round(self._display_score))}")
+        p.drawText(QRectF(rx + 14, ry + 34, dial_sz - 28, 34), Qt.AlignCenter, f"{int(round(self._display_score))}")
 
-        f_sub = QFont(self.font())
-        f_sub.setPointSize(7.5)
+        f_sub = QFont("Consolas", 8)
         f_sub.setBold(True)
         p.setFont(f_sub)
         p.setPen(QColor(self._color))
-        p.drawText(QRectF(rx + 14, ry + 64, ring_size - 28, 22), Qt.AlignCenter, self._grade)
+        p.drawText(QRectF(rx + 14, ry + 72, dial_sz - 28, 18), Qt.AlignCenter, self._grade.upper())
 
-        # Sub-scores on the right
-        sx = rx + ring_size + 18
-        sw = max(100, self.width() - sx - 10)
+        # Right-side 4 hairline breakdown rows
+        sx = rx + dial_sz + 18
+        sw = max(100, self.width() - sx - 8)
         items = list(self._subscores.items())
         if items:
-            row_h = 29
+            row_h = 30
             top_y = max(8, (self.height() - len(items) * row_h) // 2)
-            f_lbl = QFont(self.font())
-            f_lbl.setPointSize(9)
-            p.setFont(f_lbl)
+            f_lbl = QFont("Segoe UI", 9)
+            f_pct = QFont("Consolas", 8.5)
             for idx, (label, val) in enumerate(items):
                 y = top_y + idx * row_h
-                col = "#22C55E" if val >= 85 else ("#38BDF8" if val >= 68 else ("#F59E0B" if val >= 45 else "#EF4444"))
+                bar_col = (
+                    pal["success_fg"] if val >= 85
+                    else (pal["text_sec"] if val >= 68
+                          else (pal["accent"] if val >= 45 else pal["danger_fg"]))
+                )
+                p.setFont(f_lbl)
                 p.setPen(QColor(pal["text_sec"]))
-                p.drawText(sx, y, sw - 38, 16, Qt.AlignLeft | Qt.AlignVCenter, label)
+                p.drawText(sx, y, sw - 42, 16, Qt.AlignLeft | Qt.AlignVCenter, label)
+                p.setFont(f_pct)
                 p.setPen(QColor(pal["muted"]))
                 p.drawText(sx, y, sw, 16, Qt.AlignRight | Qt.AlignVCenter, f"{val}%")
                 p.setPen(Qt.NoPen)
                 p.setBrush(QColor(pal["track"]))
-                p.drawRoundedRect(sx, y + 18, sw, 5, 2.5, 2.5)
-                p.setBrush(QColor(col))
-                p.drawRoundedRect(sx, y + 18, max(4, int(sw * val / 100.0)), 5, 2.5, 2.5)
+                p.drawRoundedRect(sx, y + 19, sw, 3, 1.5, 1.5)
+                p.setBrush(QColor(bar_col))
+                p.drawRoundedRect(sx, y + 19, max(3, int(sw * val / 100.0)), 3, 1.5, 1.5)
         p.end()
 
 
-# --------------------------------------------------------------------------- Interactive Squarified Storage Treemap
+# --------------------------------------------------------------------------- Matte Architectural Storage Treemap
 class StorageTreemapWidget(QWidget):
-    """DaisyDisk-inspired interactive visual treemap showing proportional space usage."""
+    """Tactile matte architectural treemap using desaturated mineral tones and hairline gutters."""
 
     categoryClicked = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._items: list[tuple[str, int, int, str]] = []  # (name, count, size, color)
+        self._items: list[tuple[str, int, int, str]] = []
         self._rects: list[tuple[QRectF, str, int, int, str]] = []
         self._hover = -1
         self._theme = "dark"
         self.setMouseTracking(True)
         self.setCursor(QCursor(Qt.PointingHandCursor))
         self.setMinimumHeight(210)
-        self.setMaximumHeight(245)
+        self.setMaximumHeight(240)
 
     def set_theme(self, theme_name: str) -> None:
         self._theme = theme_name
         self.update()
 
     def set_data(self, data: dict[str, tuple[int, int]]) -> None:
-        rows = [(k, v[0], v[1], CATEGORY_COLORS.get(k, "#64748B")) for k, v in data.items() if v[1] > 0]
+        rows = [(k, v[0], v[1], CATEGORY_COLORS.get(k, "#636872")) for k, v in data.items() if v[1] > 0]
         rows.sort(key=lambda r: r[2], reverse=True)
         self._items = rows
         self._hover = -1
@@ -762,11 +802,10 @@ class StorageTreemapWidget(QWidget):
         self._rects = []
         if not self._items or self.width() < 20 or self.height() < 40:
             return
-        area_rect = QRectF(2, 2, self.width() - 4, self.height() - 28)
+        area_rect = QRectF(0, 0, self.width(), self.height() - 26)
         self._split_layout(self._items, area_rect)
 
     def _split_layout(self, items: list[tuple[str, int, int, str]], rect: QRectF) -> None:
-        """Clean recursive binary-partition treemap producing balanced aspect ratios."""
         if not items or rect.width() <= 2 or rect.height() <= 2:
             return
         if len(items) == 1:
@@ -776,7 +815,6 @@ class StorageTreemapWidget(QWidget):
         total = sum(x[2] for x in items)
         if total <= 0:
             return
-        # Partition into two balanced weight halves
         half = total / 2.0
         acc = 0
         split_idx = 1
@@ -831,77 +869,73 @@ class StorageTreemapWidget(QWidget):
         pal = get_palette(self._theme)
         if not self._rects:
             p.setPen(QColor(pal["muted"]))
-            p.drawText(self.rect(), Qt.AlignCenter, "Analyze a drive to visualize storage distribution")
+            p.drawText(self.rect(), Qt.AlignCenter, "Analyze a drive to map storage allocation")
             p.end()
             return
 
         total_sz = max(1, sum(x[2] for x in self._items))
-        f_title = QFont(self.font())
+        f_title = QFont("Bahnschrift", 9.5)
         f_title.setBold(True)
-        f_title.setPointSize(9)
-        f_meta = QFont(self.font())
-        f_meta.setPointSize(8)
+        f_meta = QFont("Consolas", 8)
 
         for i, (raw_r, name, cnt, sz, col_hex) in enumerate(self._rects):
-            r = raw_r.adjusted(2.5, 2.5, -2.5, -2.5)
+            r = raw_r.adjusted(1.5, 1.5, -1.5, -1.5)
             if r.width() < 4 or r.height() < 4:
                 continue
-            base = QColor(col_hex)
             is_h = i == self._hover
-            grad = QLinearGradient(r.topLeft(), r.bottomRight())
-            top_c = QColor(base)
-            top_c.setAlpha(235 if is_h else (195 if self._theme == "dark" else 215))
-            bot_c = QColor(base.darker(135 if self._theme == "dark" else 112))
-            bot_c.setAlpha(235 if is_h else (190 if self._theme == "dark" else 215))
-            grad.setColorAt(0.0, top_c)
-            grad.setColorAt(1.0, bot_c)
+            fill = QColor(col_hex)
+            if self._theme == "dark":
+                fill = fill.lighter(112) if is_h else fill.darker(118)
+            else:
+                fill = fill.darker(108) if is_h else fill
 
-            p.setBrush(QBrush(grad))
-            p.setPen(QPen(QColor("#FFFFFF") if is_h else QColor(pal["card"]), 2.0 if is_h else 1.0))
-            p.drawRoundedRect(r, 8.0, 8.0)
+            p.setBrush(fill)
+            border_c = QColor(pal["accent"]) if is_h else QColor(pal["card"])
+            p.setPen(QPen(border_c, 1.5 if is_h else 1.0))
+            p.drawRoundedRect(r, 3.0, 3.0)
 
             pct = sz * 100.0 / total_sz
             if r.width() >= 76 and r.height() >= 38:
-                p.setPen(QColor("#FFFFFF"))
+                p.setPen(QColor("#F7F7F5"))
                 p.setFont(f_title)
                 p.drawText(r.adjusted(9, 7, -8, -8), Qt.AlignLeft | Qt.AlignTop, name)
                 if r.height() >= 54:
                     p.setFont(f_meta)
-                    p.setPen(QColor(255, 255, 255, 215))
+                    p.setPen(QColor(247, 247, 245, 220))
                     p.drawText(
                         r.adjusted(9, 25, -8, -6), Qt.AlignLeft | Qt.AlignTop,
                         f"{human_size(sz)} · {pct:.0f}%",
                     )
                 if r.height() >= 74 and r.width() >= 115:
-                    p.setPen(QColor(255, 255, 255, 170))
+                    p.setPen(QColor(247, 247, 245, 175))
                     p.drawText(r.adjusted(9, 41, -8, -6), Qt.AlignLeft | Qt.AlignTop, f"{cnt:,} files")
-            elif r.width() >= 42 and r.height() >= 24:
-                p.setPen(QColor("#FFFFFF"))
+            elif r.width() >= 40 and r.height() >= 24:
+                p.setPen(QColor("#F7F7F5"))
                 p.setFont(f_meta)
-                p.drawText(r.adjusted(4, 2, -4, -2), Qt.AlignCenter, f"{pct:.0f}%")
+                p.drawText(r.adjusted(3, 2, -3, -2), Qt.AlignCenter, f"{pct:.0f}%")
 
-        # Live caption footer
-        cap_y = self.height() - 22
+        # Crisp monospaced footer telemetry readout
+        cap_y = self.height() - 20
         p.setFont(f_meta)
         if 0 <= self._hover < len(self._rects):
             _r, name, cnt, sz, col_hex = self._rects[self._hover]
             pct = sz * 100.0 / total_sz
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(col_hex))
-            p.drawEllipse(6, cap_y + 5, 8, 8)
+            p.drawRoundedRect(2, cap_y + 4, 8, 8, 1.5, 1.5)
             p.setPen(QColor(pal["text"]))
-            p.drawText(20, cap_y, self.width() - 24, 18, Qt.AlignVCenter,
-                       f"{name}  —  {human_size(sz)} ({pct:.1f}%)  ·  {cnt:,} files  ·  Click tile to inspect")
+            p.drawText(16, cap_y, self.width() - 20, 16, Qt.AlignVCenter,
+                       f"{name.upper()}  —  {human_size(sz)} ({pct:.1f}%)  ·  {cnt:,} files  ·  Click to inspect")
         else:
             p.setPen(QColor(pal["muted"]))
-            p.drawText(6, cap_y, self.width() - 12, 18, Qt.AlignVCenter,
-                       "Hover any storage block for details · Click a tile to drill down into Smart Explorer")
+            p.drawText(2, cap_y, self.width() - 4, 16, Qt.AlignVCenter,
+                       "Hover a block for telemetry · Click any category to open in File Explorer")
         p.end()
 
 
 # --------------------------------------------------------------------------- Interactive Category Bars
 class CategoryBarsWidget(QWidget):
-    """Clickable horizontal category breakdown bars with hover feedback."""
+    """Clickable horizontal category breakdown bars with tabular monospaced metrics."""
 
     categoryClicked = Signal(str)
 
@@ -921,11 +955,11 @@ class CategoryBarsWidget(QWidget):
     def set_data(self, data: dict[str, tuple[int, int]]) -> None:
         self.rows = [(k, v[0], v[1]) for k, v in data.items()]
         self._hover = -1
-        self.setMinimumHeight(max(60, 30 * len(self.rows) + 8))
+        self.setMinimumHeight(max(60, 28 * len(self.rows) + 8))
         self.update()
 
     def _row_at(self, y: int) -> int:
-        idx = (y - 4) // 30
+        idx = (y - 4) // 28
         return idx if 0 <= idx < len(self.rows) else -1
 
     def mouseMoveEvent(self, ev):
@@ -957,38 +991,42 @@ class CategoryBarsWidget(QWidget):
         max_sz = max(1, max(r[2] for r in self.rows))
         total_sz = max(1, sum(r[2] for r in self.rows))
         w = self.width()
-        name_w, meta_w = 148, 210
+        name_w, meta_w = 148, 215
         bar_w = max(60, w - name_w - meta_w - 24)
+        f_name = QFont("Segoe UI", 9)
+        f_num = QFont("Consolas", 8.5)
 
         for i, (name, count, size) in enumerate(self.rows):
-            y = 4 + i * 30
+            y = 4 + i * 28
             if i == self._hover:
                 p.setPen(Qt.NoPen)
                 p.setBrush(QColor(pal["card_hover"]))
-                p.drawRoundedRect(0, y, w, 26, 6, 6)
-            col = QColor(CATEGORY_COLORS.get(name, "#6B7280"))
+                p.drawRoundedRect(0, y, w, 24, 3, 3)
+            col = QColor(CATEGORY_COLORS.get(name, "#636872"))
             p.setPen(Qt.NoPen)
             p.setBrush(col)
-            p.drawEllipse(8, y + 8, 9, 9)
+            p.drawRoundedRect(8, y + 8, 8, 8, 1.5, 1.5)
+            p.setFont(f_name)
             p.setPen(QColor(pal["text"]))
-            p.drawText(24, y, name_w - 26, 26, Qt.AlignVCenter, name)
+            p.drawText(24, y, name_w - 26, 24, Qt.AlignVCenter, name)
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(pal["track"]))
-            p.drawRoundedRect(name_w, y + 8, bar_w, 10, 5, 5)
+            p.drawRoundedRect(name_w, y + 9, bar_w, 6, 2, 2)
             p.setBrush(col)
-            p.drawRoundedRect(name_w, y + 8, max(5, int(bar_w * size / max_sz)), 10, 5, 5)
+            p.drawRoundedRect(name_w, y + 9, max(4, int(bar_w * size / max_sz)), 6, 2, 2)
             pct = size * 100.0 / total_sz
+            p.setFont(f_num)
             p.setPen(QColor(pal["muted"]))
             p.drawText(
-                name_w + bar_w + 12, y, meta_w, 26, Qt.AlignVCenter | Qt.AlignRight,
-                f"{human_size(size)}  ({pct:.0f}%)  ·  {count:,}",
+                name_w + bar_w + 12, y, meta_w, 24, Qt.AlignVCenter | Qt.AlignRight,
+                f"{human_size(size)}  ({pct:>2.0f}%)  ·  {count:,}",
             )
         p.end()
 
 
 # --------------------------------------------------------------------------- Year Timeline Chart
 class TimelineChartWidget(QWidget):
-    """Year-by-year file count timeline histogram with gradient bars."""
+    """Architectural year-by-year file distribution histogram with hairline baseline."""
 
     yearClicked = Signal(int)
 
@@ -999,8 +1037,8 @@ class TimelineChartWidget(QWidget):
         self._theme = "dark"
         self.setMouseTracking(True)
         self.setCursor(QCursor(Qt.PointingHandCursor))
-        self.setMinimumHeight(130)
-        self.setMaximumHeight(158)
+        self.setMinimumHeight(128)
+        self.setMaximumHeight(150)
 
     def set_theme(self, theme_name: str) -> None:
         self._theme = theme_name
@@ -1016,7 +1054,7 @@ class TimelineChartWidget(QWidget):
         pad_x = 12
         avail_w = max(40, self.width() - pad_x * 2)
         slot_w = avail_w / n
-        bw = max(10.0, min(36.0, slot_w * 0.6))
+        bw = max(10.0, min(32.0, slot_w * 0.56))
         x = pad_x + idx * slot_w + (slot_w - bw) / 2.0
         return QRectF(x, 22, bw, max(20, self.height() - 46))
 
@@ -1059,42 +1097,49 @@ class TimelineChartWidget(QWidget):
             return
 
         max_c = max(1, max(d[1] for d in self._data))
-        font = QFont(self.font())
-        font.setPointSize(8)
+        base_y = self.height() - 24
+        p.setPen(QPen(QColor(pal["border_subtle"]), 1.0))
+        p.drawLine(8, base_y, self.width() - 8, base_y)
+
+        font = QFont("Consolas", 8)
         p.setFont(font)
 
         for i, (yr, cnt, _sz) in enumerate(self._data):
             slot = self._bar_rect(i)
-            h = max(6.0, slot.height() * (cnt / max_c))
+            h = max(4.0, slot.height() * (cnt / max_c))
             bar = QRectF(slot.x(), slot.bottom() - h, slot.width(), h)
 
-            grad = QLinearGradient(bar.topLeft(), bar.bottomLeft())
-            grad.setColorAt(0.0, QColor("#38BDF8" if i == self._hover else pal["accent_hover"]))
-            grad.setColorAt(1.0, QColor(pal["accent"]))
+            is_peak = (cnt == max_c)
+            if i == self._hover:
+                col = QColor(pal["accent_hover"])
+            elif is_peak:
+                col = QColor(pal["accent"])
+            else:
+                col = QColor(pal["bar_muted"])
+
             p.setPen(Qt.NoPen)
-            p.setBrush(QBrush(grad))
-            p.drawRoundedRect(bar, 5, 5)
+            p.setBrush(col)
+            p.drawRoundedRect(bar, 2, 2)
 
             if i == self._hover or len(self._data) <= 10:
-                p.setPen(QColor(pal["text"] if i == self._hover else pal["muted"]))
-                p.drawText(QRectF(slot.x() - 10, bar.top() - 16, slot.width() + 20, 15), Qt.AlignCenter, f"{cnt:,}")
+                p.setPen(QColor(pal["text"] if (i == self._hover or is_peak) else pal["muted"]))
+                p.drawText(QRectF(slot.x() - 10, bar.top() - 16, slot.width() + 20, 14), Qt.AlignCenter, f"{cnt:,}")
 
             p.setPen(QColor(pal["text"] if i == self._hover else pal["muted"]))
-            p.drawText(QRectF(slot.x() - 10, slot.bottom() + 4, slot.width() + 20, 18), Qt.AlignCenter, str(yr))
+            p.drawText(QRectF(slot.x() - 10, slot.bottom() + 4, slot.width() + 20, 16), Qt.AlignCenter, str(yr))
         p.end()
 
 
 # --------------------------------------------------------------------------- Interactive Split-Wipe Image Compare
 class SplitImageCompare(QWidget):
-    """Pro photo-editor style interactive split-curtain wipe comparison widget!
-    Drag left/right to wipe seamlessly between ★ Kept (Best) and Candidate."""
+    """Studio-grade split-curtain wipe comparison widget between Kept and Candidate photos."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._left: QPixmap | None = None
         self._right: QPixmap | None = None
-        self._left_lbl = "★ Kept (Best)"
-        self._right_lbl = "Candidate"
+        self._left_lbl = "KEPT"
+        self._right_lbl = "CANDIDATE"
         self._pos = 0.50
         self._dragging = False
         self.setMinimumSize(300, 225)
@@ -1102,7 +1147,7 @@ class SplitImageCompare(QWidget):
         self.setCursor(QCursor(Qt.SplitHCursor))
 
     def set_pixmaps(self, left: QPixmap | None, right: QPixmap | None,
-                    left_lbl: str = "★ Kept (Best)", right_lbl: str = "Candidate") -> None:
+                    left_lbl: str = "KEPT", right_lbl: str = "CANDIDATE") -> None:
         self._left = left
         self._right = right
         self._left_lbl = left_lbl
@@ -1133,20 +1178,19 @@ class SplitImageCompare(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
-        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
 
         clip_path = QPainterPath()
-        clip_path.addRoundedRect(r, 10, 10)
+        clip_path.addRoundedRect(r, 4, 4)
         p.setClipPath(clip_path)
-        p.fillRect(r, QColor("#0B101A"))
+        p.fillRect(r, QColor("#0D0F12"))
 
         if (not self._left or self._left.isNull()) and (not self._right or self._right.isNull()):
-            p.setPen(QColor("#64748B"))
+            p.setPen(QColor("#7A828F"))
             p.drawText(r, Qt.AlignCenter, "Select a photo group with 2+ images to use Split-Wipe compare")
             p.end()
             return
 
-        # Compute centered letterboxed target rect using the kept image aspect ratio
         ref = self._left if (self._left and not self._left.isNull()) else self._right
         scaled_sz = ref.size().scaled(int(r.width()), int(r.height()), Qt.KeepAspectRatio)
         img_rect = QRectF(
@@ -1155,58 +1199,53 @@ class SplitImageCompare(QWidget):
             scaled_sz.width(),
             scaled_sz.height(),
         )
-
         split_x = r.left() + r.width() * self._pos
 
-        # Draw right (Candidate) full
         if self._right and not self._right.isNull():
             p.drawPixmap(img_rect.toRect(), self._right)
 
-        # Draw left (Kept) clipped to left of split_x
         if self._left and not self._left.isNull():
             p.save()
             p.setClipRect(QRectF(r.left(), r.top(), split_x - r.left(), r.height()), Qt.IntersectClip)
             p.drawPixmap(img_rect.toRect(), self._left)
             p.restore()
 
-        # Glowing divider line + grab handle
-        p.setPen(QPen(QColor("#FFFFFF"), 2.0))
+        # Crisp 1.5px divider + tactile matte graphite & amber dial handle
+        p.setPen(QPen(QColor("#F0F1F3"), 1.5))
         p.drawLine(QPointF(split_x, r.top()), QPointF(split_x, r.bottom()))
 
         cy = r.center().y()
-        handle = QRectF(split_x - 14, cy - 14, 28, 28)
-        p.setBrush(QColor("#2563EB"))
-        p.setPen(QPen(QColor("#FFFFFF"), 2.0))
+        handle = QRectF(split_x - 13, cy - 13, 26, 26)
+        p.setBrush(QColor("#15181D"))
+        p.setPen(QPen(QColor("#E59A2B"), 1.8))
         p.drawEllipse(handle)
 
-        # Mini left/right arrows inside handle
-        p.setPen(QPen(QColor("#FFFFFF"), 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-        p.drawLine(QPointF(split_x - 4, cy - 3.5), QPointF(split_x - 7, cy))
-        p.drawLine(QPointF(split_x - 7, cy), QPointF(split_x - 4, cy + 3.5))
-        p.drawLine(QPointF(split_x + 4, cy - 3.5), QPointF(split_x + 7, cy))
-        p.drawLine(QPointF(split_x + 7, cy), QPointF(split_x + 4, cy + 3.5))
+        p.setPen(QPen(QColor("#F0F1F3"), 1.5, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawLine(QPointF(split_x - 3.5, cy - 3.2), QPointF(split_x - 6.5, cy))
+        p.drawLine(QPointF(split_x - 6.5, cy), QPointF(split_x - 3.5, cy + 3.2))
+        p.drawLine(QPointF(split_x + 3.5, cy - 3.2), QPointF(split_x + 6.5, cy))
+        p.drawLine(QPointF(split_x + 6.5, cy), QPointF(split_x + 3.5, cy + 3.2))
 
-        # Floating labels
-        f = QFont(self.font())
-        f.setPointSize(8)
+        # Crisp technical corner readouts
+        f = QFont("Consolas", 8)
         f.setBold(True)
         p.setFont(f)
-        for text, align_left, color in ((self._left_lbl, True, "#4ADE80"), (self._right_lbl, False, "#FBBF24")):
-            tw = p.fontMetrics().horizontalAdvance(text) + 18
-            bx = r.left() + 10 if align_left else r.right() - tw - 10
-            pill = QRectF(bx, r.top() + 10, tw, 22)
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor(9, 13, 24, 195))
-            p.drawRoundedRect(pill, 11, 11)
+        for text, align_left, color in ((self._left_lbl, True, "#53BF8D"), (self._right_lbl, False, "#E59A2B")):
+            tw = p.fontMetrics().horizontalAdvance(text) + 16
+            bx = r.left() + 8 if align_left else r.right() - tw - 8
+            pill = QRectF(bx, r.top() + 8, tw, 20)
+            p.setPen(QPen(QColor(38, 42, 50, 220), 1.0))
+            p.setBrush(QColor(11, 12, 14, 215))
+            p.drawRoundedRect(pill, 3, 3)
             p.setPen(QColor(color))
             p.drawText(pill, Qt.AlignCenter, text)
 
         p.end()
 
 
-# --------------------------------------------------------------------------- Upgraded Photo Compare Widget
+# --------------------------------------------------------------------------- Photo Compare Widget
 class PhotoCompareWidget(QFrame):
-    """Visual comparison pane supporting BOTH Side-by-Side cards AND Split-Wipe Curtain slider."""
+    """Visual comparison pane supporting both Side-by-Side cards and Split-Wipe Curtain slider."""
 
     promoteKeepRequested = Signal(str)
 
@@ -1221,11 +1260,11 @@ class PhotoCompareWidget(QFrame):
         self._cand_pm: QPixmap | None = None
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setContentsMargins(12, 10, 12, 10)
         lay.setSpacing(10)
 
         head = QHBoxLayout()
-        head.setSpacing(8)
+        head.setSpacing(6)
         self.hdr_title = QLabel("Visual Compare", objectName="h2")
         head.addWidget(self.hdr_title)
         head.addStretch(1)
@@ -1252,25 +1291,23 @@ class PhotoCompareWidget(QFrame):
 
         self._view_stack = QStackedWidget()
 
-        # Page 0: Side-by-side panes
         p0 = QWidget()
         cols = QHBoxLayout(p0)
         cols.setContentsMargins(0, 0, 0, 0)
-        cols.setSpacing(10)
-        self._left_box, self._left_tag, self._left_img, self._left_meta = self._make_pane("★ Kept copy")
-        self._right_box, self._right_tag, self._right_img, self._right_meta = self._make_pane("Candidate copy")
+        cols.setSpacing(8)
+        self._left_box, self._left_tag, self._left_img, self._left_meta = self._make_pane("KEPT COPY")
+        self._right_box, self._right_tag, self._right_img, self._right_meta = self._make_pane("CANDIDATE")
         cols.addWidget(self._left_box, 1)
         cols.addWidget(self._right_box, 1)
         self._view_stack.addWidget(p0)
 
-        # Page 1: Interactive Split-Wipe Curtain + summary strip
         p1 = QWidget()
         p1l = QVBoxLayout(p1)
         p1l.setContentsMargins(0, 0, 0, 0)
         p1l.setSpacing(8)
         self.split_widget = SplitImageCompare()
         p1l.addWidget(self.split_widget, 1)
-        self.wipe_meta = QLabel("Drag the center handle left or right to compare sharpness & detail.", objectName="muted")
+        self.wipe_meta = QLabel("Drag the center divider left or right to inspect sharpness and detail.", objectName="muted")
         self.wipe_meta.setWordWrap(True)
         self.wipe_meta.setTextFormat(Qt.RichText)
         p1l.addWidget(self.wipe_meta)
@@ -1278,16 +1315,15 @@ class PhotoCompareWidget(QFrame):
 
         lay.addWidget(self._view_stack, 1)
 
-        # Action row
         act = QHBoxLayout()
-        act.setSpacing(8)
-        self.btn_promote = QPushButton("★ Keep selected instead")
+        act.setSpacing(6)
+        self.btn_promote = QPushButton("Keep selected instead")
         self.btn_promote.clicked.connect(self._promote)
         self.btn_promote.setEnabled(False)
         self.btn_reveal = QPushButton("Show in folder")
         self.btn_reveal.clicked.connect(self._reveal_active)
         self.btn_reveal.setEnabled(False)
-        self.btn_open = QPushButton("Open file")
+        self.btn_open = QPushButton("Open")
         self.btn_open.clicked.connect(self._open_active)
         self.btn_open.setEnabled(False)
         act.addWidget(self.btn_promote)
@@ -1306,19 +1342,19 @@ class PhotoCompareWidget(QFrame):
             self._sync_wipe()
 
     def _make_pane(self, title: str):
-        box = QFrame(objectName="recCard")
+        box = QFrame(objectName="comparePane")
         box.setMinimumWidth(0)
         v = QVBoxLayout(box)
-        v.setContentsMargins(10, 10, 10, 10)
+        v.setContentsMargins(10, 9, 10, 9)
         v.setSpacing(6)
-        tag = QLabel(title, objectName="h3")
+        tag = QLabel(title, objectName="microLabel")
         tag.setMinimumWidth(0)
         v.addWidget(tag)
         img = QLabel("Select a file to preview")
         img.setAlignment(Qt.AlignCenter)
         img.setMinimumSize(130, 155)
         img.setMaximumHeight(225)
-        img.setStyleSheet("color:#64748b;")
+        img.setStyleSheet("color:#7A828F;")
         v.addWidget(img, 1)
         meta = QLabel("", objectName="muted")
         meta.setMinimumWidth(0)
@@ -1333,7 +1369,7 @@ class PhotoCompareWidget(QFrame):
         self._keep_pm = None
         self._cand_pm = None
         self.sim_badge.hide()
-        self._left_tag.setText("★ Kept copy")
+        self._left_tag.setText("KEPT COPY")
         self._left_img.setPixmap(QPixmap())
         self._left_img.setText("Select a duplicate group or file")
         self._left_meta.setText("")
@@ -1349,7 +1385,7 @@ class PhotoCompareWidget(QFrame):
         self._keep_pm = None
         self._cand_pm = None
 
-        self.sim_badge.setText("100% Exact" if is_exact else f"{sim_pct}% Match")
+        self.sim_badge.setText("100% EXACT" if is_exact else f"{sim_pct}% MATCH")
         self.sim_badge.setProperty("tone", "warning" if is_exact else "info")
         self.sim_badge.style().unpolish(self.sim_badge)
         self.sim_badge.style().polish(self.sim_badge)
@@ -1366,21 +1402,20 @@ class PhotoCompareWidget(QFrame):
         if not can_wipe and self._view_stack.currentIndex() == 1:
             self._set_mode(0)
 
-        self._keep_pm = self._fill_pane(self._left_tag, self._left_img, self._left_meta, keep, "★ Kept (Best)", None)
+        self._keep_pm = self._fill_pane(self._left_tag, self._left_img, self._left_meta, keep, "KEPT (BEST)", None)
         if not same:
-            self._cand_pm = self._fill_pane(self._right_tag, self._right_img, self._right_meta, selected, "Candidate copy", keep)
+            self._cand_pm = self._fill_pane(self._right_tag, self._right_img, self._right_meta, selected, "CANDIDATE", keep)
         self._sync_wipe()
 
     def _sync_wipe(self) -> None:
         if not self._keep_rec or not self._cand_rec:
             return
-        k_lbl = f"★ Kept ({self._keep_rec.sharpness:.0f} sharp)" if self._keep_rec.sharpness is not None else "★ Kept"
-        c_lbl = f"Candidate ({self._cand_rec.sharpness:.0f} sharp)" if self._cand_rec.sharpness is not None else "Candidate"
+        k_lbl = f"KEPT · {self._keep_rec.sharpness:.0f} SHARP" if self._keep_rec.sharpness is not None else "KEPT"
+        c_lbl = f"CANDIDATE · {self._cand_rec.sharpness:.0f} SHARP" if self._cand_rec.sharpness is not None else "CANDIDATE"
         self.split_widget.set_pixmaps(self._keep_pm, self._cand_pm, k_lbl, c_lbl)
         self.wipe_meta.setText(
             f"<b>Left:</b> {self._keep_rec.name} ({human_size(self._keep_rec.size)}, {self._keep_rec.resolution})  ·  "
-            f"<b>Right:</b> {self._cand_rec.name} ({human_size(self._cand_rec.size)}, {self._cand_rec.resolution})  —  "
-            "drag the center divider to inspect!"
+            f"<b>Right:</b> {self._cand_rec.name} ({human_size(self._cand_rec.size)}, {self._cand_rec.resolution})"
         )
 
     def _fill_pane(self, tag: QLabel, img_lbl: QLabel, meta_lbl: QLabel, rec: FileRecord, label: str, compare_to: FileRecord | None):
@@ -1407,12 +1442,12 @@ class PhotoCompareWidget(QFrame):
 
         lines = [
             f"<b>{rec.name}</b>",
-            f"{rec.folder or '(drive root)'}",
+            f"{rec.folder or '(root)'}",
             f"{size_str}" + (f" · {rec.resolution}" if rec.resolution else ""),
             f"Date: {rec.best_date:%Y-%m-%d %H:%M} ({rec.date_source})",
         ]
         if rec.sharpness is not None:
-            sharp_note = " <span style='color:#F59E0B'>(blurry)</span>" if rec.is_blurry else ""
+            sharp_note = " <span style='color:#E59A2B'>(blurry)</span>" if rec.is_blurry else ""
             if compare_to is not None and compare_to.sharpness is not None:
                 ds = rec.sharpness - compare_to.sharpness
                 delta = f" ({'+' if ds >= 0 else ''}{ds:.0f})"
@@ -1461,15 +1496,17 @@ class PhotoCompareWidget(QFrame):
             open_file(rec.path)
 
 
-# --------------------------------------------------------------------------- Visual Preset Card & Before/After Card
+# --------------------------------------------------------------------------- Architectural Preset Card & Diff Summary
 class PresetCard(QFrame):
-    """Rich clickable Organize Preset card with vector icon & plain-English summary."""
+    """Restrained clickable Organize Preset tile with unboxed glyph & amber active indicator."""
 
     clicked = Signal(str)
 
-    def __init__(self, key: str, title: str, desc: str, icon_name: str, accent: str, parent=None):
+    def __init__(self, key: str, title: str, desc: str, icon_name: str, accent: str = "", parent=None):
         super().__init__(parent)
         self.key = key
+        self._selected = False
+        self._theme = "dark"
         self.setObjectName("presetCard")
         self.setProperty("selected", False)
         self.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1481,13 +1518,17 @@ class PresetCard(QFrame):
         lay.setSpacing(6)
 
         top = QHBoxLayout()
-        top.setSpacing(8)
-        self.icon_badge = IconBadge(icon_name, accent, size=28)
-        top.addWidget(self.icon_badge)
+        top.setSpacing(7)
+        self.glyph = GlyphIcon(icon_name, "#7A828F", size=16)
+        top.addWidget(self.glyph)
         t_lbl = QLabel(title, objectName="h3")
         t_lbl.setWordWrap(True)
         t_lbl.setMinimumWidth(0)
         top.addWidget(t_lbl, 1)
+        self._dot = QFrame()
+        self._dot.setFixedSize(6, 6)
+        self._dot.setStyleSheet("background:transparent; border-radius:3px;")
+        top.addWidget(self._dot, 0, Qt.AlignTop)
         lay.addLayout(top)
 
         d_lbl = QLabel(desc, objectName="cardLabel")
@@ -1495,9 +1536,21 @@ class PresetCard(QFrame):
         d_lbl.setMinimumWidth(0)
         lay.addWidget(d_lbl)
 
+    def set_theme(self, theme_name: str) -> None:
+        self._theme = theme_name
+        self._sync_colors()
+
+    def _sync_colors(self) -> None:
+        p = get_palette(self._theme)
+        self.glyph.set_color(p["accent"] if self._selected else p["muted"])
+        self._dot.setStyleSheet(
+            f"background:{p['accent']}; border-radius:3px;" if self._selected else "background:transparent;"
+        )
+
     def set_selected(self, selected: bool) -> None:
+        self._selected = selected
         self.setProperty("selected", selected)
-        self.icon_badge.set_active(selected)
+        self._sync_colors()
         self.style().unpolish(self)
         self.style().polish(self)
 
@@ -1508,7 +1561,7 @@ class PresetCard(QFrame):
 
 
 class BeforeAfterBanner(QFrame):
-    """Friendly Before → After visual transformation preview card."""
+    """Architectural two-column Before → After plan summary strip."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -1522,9 +1575,9 @@ class BeforeAfterBanner(QFrame):
         self.before_lbl.setTextFormat(Qt.RichText)
         lay.addWidget(self.before_lbl, 1)
 
-        arrow = QLabel("→")
-        arrow.setStyleSheet("font-size:20px; font-weight:700; color:#38BDF8;")
-        lay.addWidget(arrow)
+        sep = QFrame(objectName="ledgerSep")
+        sep.setFixedWidth(1)
+        lay.addWidget(sep)
 
         self.after_lbl = QLabel("", objectName="muted")
         self.after_lbl.setWordWrap(True)
@@ -1540,18 +1593,18 @@ class BeforeAfterBanner(QFrame):
 
 # --------------------------------------------------------------------------- Floating Toast Notification
 class ToastNotification(QFrame):
-    """Non-blocking sleek floating toast anchored at bottom-center of MainWindow."""
+    """Non-blocking matte floating toast anchored at bottom-center."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("toastBanner")
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(14, 9, 16, 9)
-        lay.setSpacing(10)
+        lay.setContentsMargins(13, 8, 15, 8)
+        lay.setSpacing(9)
 
         self._dot = QFrame()
-        self._dot.setFixedSize(9, 9)
-        self._dot.setStyleSheet("background:#38BDF8; border-radius:4.5px;")
+        self._dot.setFixedSize(7, 7)
+        self._dot.setStyleSheet("background:#E59A2B; border-radius:3.5px;")
         lay.addWidget(self._dot)
 
         self._label = QLabel("", objectName="toastText")
@@ -1563,8 +1616,8 @@ class ToastNotification(QFrame):
         self.hide()
 
     def show_message(self, text: str, tone: str = "info", duration_ms: int = 3200) -> None:
-        colors = {"info": "#38BDF8", "success": "#4ADE80", "warning": "#FBBF24", "danger": "#F87171"}
-        self._dot.setStyleSheet(f"background:{colors.get(tone, '#38BDF8')}; border-radius:4.5px;")
+        colors = {"info": "#8EA5BC", "success": "#4DB886", "warning": "#E59A2B", "danger": "#DC5A5A"}
+        self._dot.setStyleSheet(f"background:{colors.get(tone, '#8EA5BC')}; border-radius:3.5px;")
         self._label.setText(text)
         self.adjustSize()
         self.reposition()
@@ -1578,37 +1631,37 @@ class ToastNotification(QFrame):
             return
         w = min(p.width() - 40, max(240, self.sizeHint().width() + 12))
         h = self.sizeHint().height()
-        self.setGeometry((p.width() - w) // 2, p.height() - h - 22, w, h)
+        self.setGeometry((p.width() - w) // 2, p.height() - h - 20, w, h)
 
 
-# --------------------------------------------------------------------------- Spotlight-Style Command Palette (Ctrl+K)
+# --------------------------------------------------------------------------- Command Palette (Ctrl+K)
 class CommandPaletteDialog(QDialog):
-    """Instant Ctrl+K Spotlight / Raycast-style command & live FTS5 file launcher."""
+    """Instant Ctrl+K command & live SQLite FTS5 file launcher."""
 
     def __init__(self, actions: list[tuple[str, str, object]], parent=None, file_search_fn=None):
         super().__init__(parent, Qt.Popup | Qt.FramelessWindowHint)
         self.setObjectName("commandPalette")
-        self.setFixedSize(580, 420)
-        self._all_actions = actions  # [(title, subtitle, callback)]
+        self.setFixedSize(580, 410)
+        self._all_actions = actions
         self._file_search_fn = file_search_fn
         self._filtered: list[tuple[str, str, object]] = []
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(14, 14, 14, 12)
-        lay.setSpacing(10)
+        lay.setContentsMargins(12, 12, 12, 10)
+        lay.setSpacing(8)
 
         self.search = QLineEdit(objectName="paletteInput")
-        self.search.setPlaceholderText("Type a command, preset, or search any file (e.g. ext:pdf, >50mb, invoice)…")
+        self.search.setPlaceholderText("Jump to action, preset, or search any file (ext:pdf, >50mb, invoice)…")
         self.search.textChanged.connect(self._filter)
         self.search.returnPressed.connect(self._run_selected)
         lay.addWidget(self.search)
 
         self.list = QListWidget(objectName="paletteList")
-        self.list.setMaximumHeight(325)
+        self.list.setMaximumHeight(320)
         self.list.itemActivated.connect(lambda _: self._run_selected())
         lay.addWidget(self.list)
 
-        self.hint_lbl = QLabel("↑ ↓ Navigate   ·   Enter Execute   ·   Esc Close", objectName="cardLabel")
+        self.hint_lbl = QLabel("↑ ↓ Navigate   ·   Enter Execute   ·   Esc Close", objectName="monoMeta")
         self.hint_lbl.setAlignment(Qt.AlignRight)
         lay.addWidget(self.hint_lbl)
 
@@ -1627,7 +1680,6 @@ class CommandPaletteDialog(QDialog):
                 if len(self._filtered) >= 14:
                     break
 
-        # Append live FTS5 matches across the ENTIRE analyzed drive in <1 ms!
         if q and self._file_search_fn is not None:
             try:
                 file_hits, elapsed_ms = self._file_search_fn(query, 12)
@@ -1635,7 +1687,7 @@ class CommandPaletteDialog(QDialog):
                     self._filtered.append((title, sub, cb))
                     self.list.addItem(QListWidgetItem(f"{title}   —   {sub}"))
                 self.hint_lbl.setText(
-                    f"FTS5 live search: {len(file_hits)} file hit(s) in {elapsed_ms:.1f} ms   ·   ↑ ↓ Navigate   ·   Enter Execute"
+                    f"FTS5: {len(file_hits)} match(es) in {elapsed_ms:.1f} ms   ·   ↑ ↓ Navigate   ·   Enter Execute"
                 )
             except Exception:
                 pass
@@ -1670,8 +1722,7 @@ class CommandPaletteDialog(QDialog):
 
 # --------------------------------------------------------------------------- Job Status / Disconnect Recovery Banner
 class JobStatusBanner(QFrame):
-    """High-visibility contextual banner shown when a job is paused by the user,
-    auto-paused due to a drive disconnect, reconnecting, or paused on disk full."""
+    """High-visibility contextual strip shown when paused, disconnected, reconnecting, or disk full."""
 
     resumeRequested = Signal()
     cancelRequested = Signal()
@@ -1684,15 +1735,15 @@ class JobStatusBanner(QFrame):
         self._state = "running"
 
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(20, 11, 20, 11)
-        lay.setSpacing(14)
+        lay.setContentsMargins(18, 10, 18, 10)
+        lay.setSpacing(12)
 
-        self.icon_badge = IconBadge("pause", "#3B82F6", size=36)
+        self.icon_badge = IconBadge("pause", "#E59A2B", size=30)
         self.icon_badge.set_active(True)
         lay.addWidget(self.icon_badge)
 
         txt = QVBoxLayout()
-        txt.setSpacing(2)
+        txt.setSpacing(1)
         self.title_lbl = QLabel("Job Paused", objectName="h2")
         self.detail_lbl = QLabel("", objectName="muted")
         self.detail_lbl.setWordWrap(True)
@@ -1705,7 +1756,7 @@ class JobStatusBanner(QFrame):
         self.chk_auto.toggled.connect(self.autoResumeToggled.emit)
         lay.addWidget(self.chk_auto)
 
-        self.btn_resume = QPushButton("▶  Resume", objectName="primary")
+        self.btn_resume = QPushButton("Resume", objectName="primary")
         self.btn_resume.clicked.connect(self.resumeRequested.emit)
         lay.addWidget(self.btn_resume)
 
@@ -1722,40 +1773,40 @@ class JobStatusBanner(QFrame):
             return
         self.setProperty("state", state)
         if state == "disconnected":
-            self.icon_badge.set_icon("unplug", "#F59E0B")
-            self.title_lbl.setText("Drive Disconnected — Job Safely Paused")
+            self.icon_badge.set_icon("unplug", "#E59A2B")
+            self.title_lbl.setText("Drive Disconnected — Job Paused Safely")
             self.detail_lbl.setText(
                 (detail + "  ·  " if detail else "")
-                + "Completed work is safely saved. Plug the drive back in to pick up from this exact file."
+                + "Completed work is saved. Reconnect the drive to continue from this exact file."
             )
             self.chk_auto.show()
-            self.btn_resume.setText("Check && Resume now")
+            self.btn_resume.setText("Check && Resume")
             self.btn_resume.setEnabled(True)
         elif state == "reconnecting":
-            self.icon_badge.set_icon("shield", "#22C55E")
+            self.icon_badge.set_icon("shield", "#4DB886")
             self.title_lbl.setText("Drive Reconnected — Resuming Automatically…")
             self.detail_lbl.setText(detail or "Verifying connection and continuing from the exact interruption point.")
             self.chk_auto.show()
             self.btn_resume.setText("Resuming…")
             self.btn_resume.setEnabled(False)
         elif state == "disk_full":
-            self.icon_badge.set_icon("alert", "#EF4444")
-            self.title_lbl.setText("Destination Drive Full — Job Safely Paused")
+            self.icon_badge.set_icon("alert", "#DC5A5A")
+            self.title_lbl.setText("Destination Drive Full — Job Paused Safely")
             self.detail_lbl.setText(
                 (detail + "  ·  " if detail else "")
-                + "Free up space on the target drive and click Resume, or stop safely to keep processed files logged."
+                + "Free up space on the target drive and resume, or stop safely with processed files logged."
             )
             self.chk_auto.hide()
-            self.btn_resume.setText("▶  Resume")
+            self.btn_resume.setText("Resume")
             self.btn_resume.setEnabled(True)
-        else:  # paused by user
-            self.icon_badge.set_icon("pause", "#3B82F6")
+        else:
+            self.icon_badge.set_icon("pause", "#E59A2B")
             self.title_lbl.setText("Job Paused")
             self.detail_lbl.setText(
                 detail or "Progress is safely preserved and logged. Click Resume anytime to continue."
             )
             self.chk_auto.hide()
-            self.btn_resume.setText("▶  Resume")
+            self.btn_resume.setText("Resume")
             self.btn_resume.setEnabled(True)
 
         self.style().unpolish(self)
@@ -1763,9 +1814,9 @@ class JobStatusBanner(QFrame):
         self.show()
 
 
-# --------------------------------------------------------------------------- Friendly Diagnostics & Exception Dialog
+# --------------------------------------------------------------------------- Diagnostics & Issue Center Dialog
 class DiagnosticsDialog(QDialog):
-    """User-friendly Issue & Exception Center grouping errors with plain-English fixes."""
+    """Issue & Exception Center grouping I/O errors with plain-English fixes."""
 
     cleared = Signal()
 
@@ -1783,11 +1834,11 @@ class DiagnosticsDialog(QDialog):
 
         head = QHBoxLayout()
         head.setSpacing(10)
-        head.addWidget(IconBadge("alert", "#F59E0B", size=34))
+        head.addWidget(IconBadge("alert", "#E59A2B", size=30))
         tcol = QVBoxLayout()
         tcol.setSpacing(1)
         tcol.addWidget(QLabel("Diagnostics & Issue Center", objectName="h2"))
-        tcol.addWidget(QLabel("Clear explanations for skipped files, locks, and recovered drive disconnects.", objectName="muted"))
+        tcol.addWidget(QLabel("Skipped files, lock retries, and recovered drive disconnects.", objectName="muted"))
         head.addLayout(tcol, 1)
 
         rec_n = sum(1 for e in self._entries if e.severity == "recovered")
@@ -1800,7 +1851,7 @@ class DiagnosticsDialog(QDialog):
         lay.addLayout(head)
 
         frow = QHBoxLayout()
-        frow.addWidget(QLabel("Filter category:", objectName="muted"))
+        frow.addWidget(QLabel("Filter:", objectName="muted"))
         self.cat_box = QComboBox()
         self.cat_box.addItem(f"All ({len(self._entries)})", "")
         cats: dict[str, int] = {}
@@ -1814,7 +1865,7 @@ class DiagnosticsDialog(QDialog):
         lay.addLayout(frow)
 
         self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["Time", "Level", "Category", "Action", "File / Path"])
+        self.table.setHorizontalHeaderLabels(["TIME", "LEVEL", "CATEGORY", "ACTION", "PATH"])
         self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.Stretch)
         self.table.verticalHeader().hide()
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -1830,7 +1881,7 @@ class DiagnosticsDialog(QDialog):
         self.detail_box = QTextEdit()
         self.detail_box.setReadOnly(True)
         self.detail_box.setMaximumHeight(125)
-        self.detail_box.setPlaceholderText("Select any row above to see the full explanation, suggested fix, and technical details.")
+        self.detail_box.setPlaceholderText("Select any row above to inspect the explanation, suggested fix, and raw detail.")
         lay.addWidget(self.detail_box)
 
         foot = QHBoxLayout()
@@ -1838,7 +1889,7 @@ class DiagnosticsDialog(QDialog):
         b_log.clicked.connect(lambda: reveal(log_dir()))
         b_copy = QPushButton("Copy report")
         b_copy.clicked.connect(self._copy_report)
-        b_clr = QPushButton("Clear issues", objectName="ghost")
+        b_clr = QPushButton("Clear", objectName="ghost")
         b_clr.clicked.connect(self._clear)
         b_close = QPushButton("Close", objectName="primary")
         b_close.clicked.connect(self.accept)
@@ -1855,11 +1906,11 @@ class DiagnosticsDialog(QDialog):
         cf = self.cat_box.currentData() or ""
         self._filtered = [e for e in self._entries if not cf or e.category == cf]
         self.table.setRowCount(len(self._filtered))
-        colors = {"recovered": "#4ADE80", "warning": "#FBBF24", "error": "#F87171"}
+        colors = {"recovered": "#4DB886", "warning": "#E59A2B", "error": "#DC5A5A"}
         for i, e in enumerate(self._filtered):
             self.table.setItem(i, 0, QTableWidgetItem(e.timestamp))
             sev = QTableWidgetItem(e.severity.capitalize())
-            sev.setForeground(QColor(colors.get(e.severity, "#CBD5E1")))
+            sev.setForeground(QColor(colors.get(e.severity, "#B6BCC6")))
             self.table.setItem(i, 1, sev)
             self.table.setItem(i, 2, QTableWidgetItem(e.category))
             self.table.setItem(i, 3, QTableWidgetItem(e.action))

@@ -59,20 +59,20 @@ CATEGORY_ORDER = [
 ]
 
 CATEGORY_COLORS = {
-    "Photos": "#3B82F6",
-    "Videos": "#EF4444",
-    "Music": "#A855F7",
-    "Documents": "#22C55E",
-    "Medical imaging": "#06B6D4",
-    "Design": "#EC4899",
-    "Archives": "#F59E0B",
-    "Software": "#F97316",
-    "Code": "#64748B",
-    "Fonts": "#38BDF8",
-    "Email & contacts": "#10B981",
-    "Databases": "#FB923C",
-    "Other": "#6B7280",
-    "Junk": "#475569",
+    "Photos": "#5B84A8",
+    "Videos": "#B85D4E",
+    "Music": "#89729E",
+    "Documents": "#4E8E6E",
+    "Medical imaging": "#4A8D94",
+    "Design": "#AA667B",
+    "Archives": "#C48A3B",
+    "Software": "#BC6E47",
+    "Code": "#6D7888",
+    "Fonts": "#668799",
+    "Email & contacts": "#568B78",
+    "Databases": "#B37D50",
+    "Other": "#636872",
+    "Junk": "#4E535C",
 }
 
 JUNK_NAMES = {

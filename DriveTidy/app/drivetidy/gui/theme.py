@@ -1,104 +1,115 @@
-"""Refined Midnight Obsidian & Crisp Porcelain Light themes for DriveTidy 2.0."""
+"""Precision Storage Instrument themes for DriveTidy 2.0:
+- Dark:  Obsidian Graphite & Signal Amber
+- Light: Alabaster Parchment & Burnished Copper
+"""
 from __future__ import annotations
 
 import os
 
-_CHECK_SVG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "check.svg").replace("\\", "/")
+_DIR = os.path.dirname(os.path.abspath(__file__))
+_CHECK_DARK_SVG = os.path.join(_DIR, "check_amber.svg").replace("\\", "/")
+_CHECK_LIGHT_SVG = os.path.join(_DIR, "check_copper.svg").replace("\\", "/")
 
 PALETTES: dict[str, dict[str, str]] = {
     "dark": {
-        "bg": "#080B11",
-        "surface": "#0E131E",
-        "surface_alt": "#131927",
-        "card": "#111725",
-        "card_hover": "#182136",
-        "acc_bg": "#101624",
-        "acc_header": "#141C2E",
-        "acc_header_hover": "#1A243B",
-        "acc_header_open": "#162138",
-        "sub_bg": "#0C111C",
-        "sub_header": "#12192A",
-        "sub_header_hover": "#182137",
-        "border": "#222D45",
-        "border_subtle": "#1A2336",
-        "text": "#F8FAFC",
-        "text_sec": "#CBD5E1",
-        "muted": "#8899B4",
-        "accent": "#3B82F6",
-        "accent_hover": "#60A5FA",
-        "accent_glow": "#2563EB",
-        "accent_soft": "#142342",
-        "input_bg": "#0B101A",
-        "table_bg": "#0D121D",
-        "table_alt": "#111725",
-        "table_header": "#121929",
-        "track": "#1C2538",
-        "scroll": "#28354F",
-        "scroll_hover": "#3D4F73",
-        "danger_bg": "#3A161D",
-        "danger_border": "#882534",
-        "danger_fg": "#FCA5A5",
-        "success_bg": "#0D2B1E",
-        "success_fg": "#4ADE80",
-        "warn_fg": "#FBBF24",
-        "badge_neutral_bg": "#1B253A",
-        "badge_neutral_fg": "#CBD5E1",
-        "badge_info_bg": "#13294B",
-        "badge_info_fg": "#7DD3FC",
-        "badge_success_bg": "#0E2E20",
-        "badge_success_fg": "#4ADE80",
-        "badge_warning_bg": "#35230B",
-        "badge_warning_fg": "#FBBF24",
-        "badge_danger_bg": "#3B151E",
-        "badge_danger_fg": "#FCA5A5",
-        "toast_bg": "#18233A",
+        "bg": "#0B0C0E",
+        "surface": "#111316",
+        "surface_alt": "#16191E",
+        "card": "#131519",
+        "card_hover": "#1B1F26",
+        "acc_bg": "#121418",
+        "acc_header": "#15181D",
+        "acc_header_hover": "#1B1F26",
+        "acc_header_open": "#171A20",
+        "sub_bg": "#0F1115",
+        "sub_header": "#14171C",
+        "sub_header_hover": "#1A1E25",
+        "border": "#262A32",
+        "border_subtle": "#1D2128",
+        "text": "#F0F1F3",
+        "text_sec": "#B6BCC6",
+        "muted": "#7A828F",
+        "accent": "#E59A2B",
+        "accent_hover": "#F0AD49",
+        "accent_ink": "#0B0C0E",
+        "accent_soft": "#241D12",
+        "accent_border": "#6B4A19",
+        "input_bg": "#0D0F12",
+        "table_bg": "#101216",
+        "table_alt": "#14171C",
+        "table_header": "#13161B",
+        "track": "#21252D",
+        "scroll": "#2D323C",
+        "scroll_hover": "#444B58",
+        "danger_bg": "#281517",
+        "danger_border": "#6E2E33",
+        "danger_fg": "#E68383",
+        "success_bg": "#11241C",
+        "success_fg": "#4DB886",
+        "warn_fg": "#E59A2B",
+        "badge_neutral_bg": "#1B1F26",
+        "badge_neutral_fg": "#A8B0BC",
+        "badge_info_bg": "#1C212A",
+        "badge_info_fg": "#C8D0DC",
+        "badge_success_bg": "#12241C",
+        "badge_success_fg": "#53BF8D",
+        "badge_warning_bg": "#261E11",
+        "badge_warning_fg": "#E8A43E",
+        "badge_danger_bg": "#2A1517",
+        "badge_danger_fg": "#E88585",
+        "toast_bg": "#1A1D24",
+        "toast_fg": "#F0F1F3",
+        "bar_muted": "#3A404B",
     },
     "light": {
-        "bg": "#F1F5FA",
-        "surface": "#FFFFFF",
-        "surface_alt": "#F8FAFC",
-        "card": "#FFFFFF",
-        "card_hover": "#F0F5FD",
-        "acc_bg": "#FFFFFF",
-        "acc_header": "#FAFBFD",
-        "acc_header_hover": "#EFF4FC",
-        "acc_header_open": "#EEF5FF",
-        "sub_bg": "#F8FAFC",
-        "sub_header": "#F1F5F9",
-        "sub_header_hover": "#E6EEF8",
-        "border": "#D7E1EE",
-        "border_subtle": "#E6EDF6",
-        "text": "#0F172A",
-        "text_sec": "#334155",
-        "muted": "#64748B",
-        "accent": "#2563EB",
-        "accent_hover": "#1D4ED8",
-        "accent_glow": "#3B82F6",
-        "accent_soft": "#DBEAFE",
+        "bg": "#F3F0E9",
+        "surface": "#FAF8F4",
+        "surface_alt": "#EFECE4",
+        "card": "#FAF8F4",
+        "card_hover": "#EDE9DF",
+        "acc_bg": "#FAF8F4",
+        "acc_header": "#F5F2EB",
+        "acc_header_hover": "#EDE9DF",
+        "acc_header_open": "#F4F0E7",
+        "sub_bg": "#F6F3EC",
+        "sub_header": "#EFECE4",
+        "sub_header_hover": "#E6E1D6",
+        "border": "#D8D3C6",
+        "border_subtle": "#E6E2D7",
+        "text": "#17181B",
+        "text_sec": "#444850",
+        "muted": "#767A82",
+        "accent": "#B86C14",
+        "accent_hover": "#9D5B0F",
+        "accent_ink": "#FFFFFF",
+        "accent_soft": "#F3E7D4",
+        "accent_border": "#CFA167",
         "input_bg": "#FFFFFF",
-        "table_bg": "#FFFFFF",
-        "table_alt": "#F8FAFC",
-        "table_header": "#F1F5F9",
-        "track": "#E2E8F0",
-        "scroll": "#CBD5E1",
-        "scroll_hover": "#94A3B8",
-        "danger_bg": "#FEF2F2",
-        "danger_border": "#FECACA",
-        "danger_fg": "#DC2626",
-        "success_bg": "#DCFCE7",
-        "success_fg": "#16A34A",
-        "warn_fg": "#D97706",
-        "badge_neutral_bg": "#E2E8F0",
-        "badge_neutral_fg": "#334155",
-        "badge_info_bg": "#DBEAFE",
-        "badge_info_fg": "#1D4ED8",
-        "badge_success_bg": "#DCFCE7",
-        "badge_success_fg": "#15803D",
-        "badge_warning_bg": "#FEF3C7",
-        "badge_warning_fg": "#B45309",
-        "badge_danger_bg": "#FEE2E2",
-        "badge_danger_fg": "#B91C1C",
-        "toast_bg": "#0F172A",
+        "table_bg": "#FCFBF8",
+        "table_alt": "#F5F2EB",
+        "table_header": "#EFECE4",
+        "track": "#DFDAD0",
+        "scroll": "#C8C2B5",
+        "scroll_hover": "#9E9789",
+        "danger_bg": "#FBECEB",
+        "danger_border": "#E2B2AF",
+        "danger_fg": "#B43734",
+        "success_bg": "#E7F4ED",
+        "success_fg": "#1E7F54",
+        "warn_fg": "#B86C14",
+        "badge_neutral_bg": "#EAE6DC",
+        "badge_neutral_fg": "#474B54",
+        "badge_info_bg": "#E7E5DE",
+        "badge_info_fg": "#2E323A",
+        "badge_success_bg": "#E4F3EB",
+        "badge_success_fg": "#1D7950",
+        "badge_warning_bg": "#F6E9D4",
+        "badge_warning_fg": "#9A580D",
+        "badge_danger_bg": "#FBEAE9",
+        "badge_danger_fg": "#AE3532",
+        "toast_bg": "#181A1E",
+        "toast_fg": "#F7F5F0",
+        "bar_muted": "#B9B3A5",
     },
 }
 
@@ -109,10 +120,10 @@ def get_palette(name: str = "dark") -> dict[str, str]:
 
 def build_stylesheet(name: str = "dark") -> str:
     p = get_palette(name)
-    toast_fg = "#F8FAFC"
+    check_svg = _CHECK_DARK_SVG if name == "dark" else _CHECK_LIGHT_SVG
     return f"""
 * {{
-    font-family: "Segoe UI", "Inter", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     font-size: 13px;
 }}
 QMainWindow, QWidget#central {{
@@ -126,38 +137,44 @@ QScrollArea, QWidget#scrollContent {{
     border: none;
 }}
 
-/* Top Command Header & Stepper Rail */
+/* Top Instrument Header & Flat Tab Rail */
 QFrame#topBar {{
     background: {p["surface"]};
     border-bottom: 1px solid {p["border"]};
 }}
 QFrame#stepperBar {{
-    background: {p["surface_alt"]};
-    border-bottom: 1px solid {p["border_subtle"]};
+    background: {p["surface"]};
+    border-bottom: 1px solid {p["border"]};
 }}
 QLabel#brandTitle {{
-    font-size: 18px;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 17px;
     font-weight: 700;
-    letter-spacing: -0.3px;
+    letter-spacing: 0.4px;
     color: {p["text"]};
 }}
 QLabel#heroTitle {{
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
     font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.4px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
     color: {p["text"]};
 }}
 QLabel#brandVersion {{
-    background: {p["accent_soft"]};
-    color: {p["accent_hover"]};
-    border-radius: 9px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 700;
+    font-family: "Consolas", monospace;
+    background: {p["surface_alt"]};
+    border: 1px solid {p["border"]};
+    color: {p["muted"]};
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 10.5px;
+    font-weight: 600;
 }}
 QLabel#h2 {{
-    font-size: 14.5px;
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
+    font-size: 13.5px;
     font-weight: 600;
+    letter-spacing: 0.2px;
     color: {p["text"]};
 }}
 QLabel#h3 {{
@@ -165,23 +182,35 @@ QLabel#h3 {{
     font-weight: 600;
     color: {p["text"]};
 }}
+QLabel#microLabel {{
+    font-family: "Consolas", monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: {p["muted"]};
+}}
+QLabel#monoMeta {{
+    font-family: "Consolas", monospace;
+    font-size: 11.5px;
+    color: {p["muted"]};
+}}
 QLabel#muted, QLabel.muted {{
     color: {p["muted"]};
 }}
 
-/* Accordion Sections */
+/* Architectural Accordion Sections */
 QFrame#accordionSection {{
     background: {p["acc_bg"]};
     border: 1px solid {p["border"]};
-    border-radius: 14px;
+    border-radius: 6px;
 }}
 QFrame#accordionSection[expanded="true"] {{
-    border: 1px solid {p["accent"]};
+    border: 1px solid {p["border"]};
 }}
 QFrame#accordionHeader {{
     background: {p["acc_header"]};
     border: none;
-    border-radius: 13px;
+    border-radius: 5px;
 }}
 QFrame#accordionHeader:hover {{
     background: {p["acc_header_hover"]};
@@ -197,12 +226,12 @@ QFrame#accordionHeader[expanded="true"] {{
 QFrame#subAccordionSection {{
     background: {p["sub_bg"]};
     border: 1px solid {p["border_subtle"]};
-    border-radius: 11px;
+    border-radius: 5px;
 }}
 QFrame#subAccordionHeader {{
     background: {p["sub_header"]};
     border: none;
-    border-radius: 10px;
+    border-radius: 4px;
 }}
 QFrame#subAccordionHeader:hover {{
     background: {p["sub_header_hover"]};
@@ -213,9 +242,20 @@ QFrame#subAccordionHeader[expanded="true"] {{
     border-bottom: 1px solid {p["border_subtle"]};
 }}
 
+QLabel#accIndex {{
+    font-family: "Consolas", monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: {p["muted"]};
+}}
+QLabel#accIndex[expanded="true"] {{
+    color: {p["accent"]};
+}}
 QLabel#accTitle {{
+    font-family: "Bahnschrift", "Segoe UI", sans-serif;
     font-size: 14.5px;
     font-weight: 600;
+    letter-spacing: 0.15px;
     color: {p["text"]};
 }}
 QLabel#subAccTitle {{
@@ -228,146 +268,171 @@ QLabel#accSubtitle {{
     color: {p["muted"]};
 }}
 
-/* Status Badges */
+/* Restrained Flat Telemetry Tags */
 QLabel#badge[tone="neutral"] {{
+    font-family: "Consolas", monospace;
     background: {p["badge_neutral_bg"]}; color: {p["badge_neutral_fg"]};
-    border-radius: 11px; padding: 4px 11px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid {p["border_subtle"]};
+    border-radius: 4px; padding: 3px 9px; font-size: 11px; font-weight: 600;
 }}
 QLabel#badge[tone="info"] {{
+    font-family: "Consolas", monospace;
     background: {p["badge_info_bg"]}; color: {p["badge_info_fg"]};
-    border-radius: 11px; padding: 4px 11px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid {p["border"]};
+    border-radius: 4px; padding: 3px 9px; font-size: 11px; font-weight: 600;
 }}
 QLabel#badge[tone="success"] {{
+    font-family: "Consolas", monospace;
     background: {p["badge_success_bg"]}; color: {p["badge_success_fg"]};
-    border-radius: 11px; padding: 4px 11px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid {p["border_subtle"]};
+    border-radius: 4px; padding: 3px 9px; font-size: 11px; font-weight: 600;
 }}
 QLabel#badge[tone="warning"] {{
+    font-family: "Consolas", monospace;
     background: {p["badge_warning_bg"]}; color: {p["badge_warning_fg"]};
-    border-radius: 11px; padding: 4px 11px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid {p["accent_border"]};
+    border-radius: 4px; padding: 3px 9px; font-size: 11px; font-weight: 600;
 }}
 QLabel#badge[tone="danger"] {{
+    font-family: "Consolas", monospace;
     background: {p["badge_danger_bg"]}; color: {p["badge_danger_fg"]};
-    border-radius: 11px; padding: 4px 11px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid {p["danger_border"]};
+    border-radius: 4px; padding: 3px 9px; font-size: 11px; font-weight: 600;
 }}
 
-/* Cards, Drive Tiles, Preset Cards & Smart Banners */
+/* Panels, Unified Metric Ledger, Drive Tiles, Presets & Banners */
 QFrame#card {{
     background: {p["card"]};
     border: 1px solid {p["border_subtle"]};
-    border-radius: 12px;
+    border-radius: 6px;
+}}
+QFrame#metricLedger {{
+    background: {p["card"]};
+    border: 1px solid {p["border"]};
+    border-radius: 6px;
+}}
+QFrame#statCard {{
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+}}
+QFrame#statCard:hover {{
+    background: {p["card_hover"]};
+}}
+QFrame#ledgerSep {{
+    background: {p["border_subtle"]};
+}}
+QFrame#rowSep {{
+    background: {p["border_subtle"]};
 }}
 QFrame#heroCard {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {p["acc_header"]}, stop:1 {p["card"]});
+    background: {p["surface"]};
     border: 1px solid {p["border"]};
-    border-radius: 16px;
+    border-radius: 6px;
 }}
 QFrame#smartBanner {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {p["accent_soft"]}, stop:1 {p["surface_alt"]});
-    border: 1px solid {p["accent"]};
-    border-radius: 12px;
+    background: {p["surface_alt"]};
+    border: 1px solid {p["border"]};
+    border-left: 3px solid {p["accent"]};
+    border-radius: 5px;
 }}
 QFrame#jobBanner {{
     border-radius: 0px;
-    border-bottom: 1.5px solid {p["border"]};
+    border-bottom: 1px solid {p["border"]};
 }}
 QFrame#jobBanner[state="paused"] {{
-    background: {p["accent_soft"]};
-    border-bottom-color: {p["accent"]};
+    background: {p["surface_alt"]};
+    border-bottom: 1.5px solid {p["border"]};
 }}
 QFrame#jobBanner[state="disconnected"] {{
     background: {p["badge_warning_bg"]};
-    border-bottom-color: {p["warn_fg"]};
+    border-bottom: 1.5px solid {p["accent"]};
 }}
 QFrame#jobBanner[state="disk_full"] {{
     background: {p["danger_bg"]};
-    border-bottom-color: {p["danger_fg"]};
+    border-bottom: 1.5px solid {p["danger_fg"]};
 }}
 QFrame#jobBanner[state="reconnecting"] {{
     background: {p["badge_success_bg"]};
-    border-bottom-color: {p["success_fg"]};
+    border-bottom: 1.5px solid {p["success_fg"]};
 }}
 QPushButton#issueBtn {{
+    font-family: "Consolas", monospace;
     background: {p["badge_warning_bg"]};
-    border: 1px solid {p["warn_fg"]};
+    border: 1px solid {p["accent_border"]};
     color: {p["badge_warning_fg"]};
-    border-radius: 10px;
-    padding: 4px 11px;
-    font-size: 12px;
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-size: 11.5px;
     font-weight: 600;
 }}
 QPushButton#issueBtn:hover {{
-    background: {p["warn_fg"]};
-    color: #0B0E14;
+    background: {p["accent"]};
+    color: {p["accent_ink"]};
 }}
 QPushButton#pauseBtn {{
     background: {p["badge_warning_bg"]};
-    border: 1px solid {p["warn_fg"]};
+    border: 1px solid {p["accent_border"]};
     color: {p["badge_warning_fg"]};
     font-weight: 600;
     padding: 6px 13px;
 }}
 QPushButton#pauseBtn:hover {{
-    border-color: {p["text"]};
+    border-color: {p["accent"]};
 }}
 QDialog#diagDialog {{
     background: {p["bg"]};
 }}
-QFrame#statCard {{
-    background: {p["card"]};
-    border: 1px solid {p["border_subtle"]};
-    border-radius: 11px;
-}}
-QFrame#statCard:hover {{
-    background: {p["card_hover"]};
-    border-color: {p["accent"]};
-}}
 QFrame#driveTile {{
-    background: {p["surface_alt"]};
+    background: {p["card"]};
     border: 1px solid {p["border"]};
-    border-radius: 12px;
+    border-radius: 5px;
 }}
 QFrame#driveTile:hover {{
     background: {p["card_hover"]};
-    border: 1.5px solid {p["accent"]};
+    border-color: {p["accent"]};
 }}
 QFrame#driveTile[selected="true"] {{
     background: {p["accent_soft"]};
-    border: 1.5px solid {p["accent"]};
+    border-color: {p["accent"]};
 }}
 QFrame#dropTile {{
     background: transparent;
-    border: 1.5px dashed {p["border"]};
-    border-radius: 12px;
+    border: 1px dashed {p["border"]};
+    border-radius: 5px;
 }}
 QFrame#dropTile:hover {{
     background: {p["card_hover"]};
-    border: 1.5px dashed {p["accent"]};
+    border-color: {p["accent"]};
 }}
 QFrame#presetCard {{
     background: {p["card"]};
     border: 1px solid {p["border"]};
-    border-radius: 11px;
+    border-radius: 5px;
 }}
 QFrame#presetCard:hover {{
     background: {p["card_hover"]};
-    border-color: {p["accent"]};
+    border-color: {p["muted"]};
 }}
 QFrame#presetCard[selected="true"] {{
     background: {p["accent_soft"]};
-    border: 1.5px solid {p["accent"]};
+    border: 1px solid {p["accent"]};
 }}
 QFrame#recCard {{
-    background: {p["surface_alt"]};
-    border: 1px solid {p["border_subtle"]};
-    border-radius: 10px;
+    background: transparent;
+    border: none;
+    border-radius: 0px;
 }}
-QFrame#recCard:hover {{
-    border-color: {p["border"]};
-    background: {p["card_hover"]};
+QFrame#comparePane {{
+    background: {p["sub_bg"]};
+    border: 1px solid {p["border_subtle"]};
+    border-radius: 5px;
 }}
 QLabel#cardValue {{
-    font-size: 21px;
-    font-weight: 700;
+    font-family: "Bahnschrift", "Consolas", sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: {p["text"]};
 }}
 QLabel#cardLabel {{
     color: {p["muted"]};
@@ -378,13 +443,13 @@ QLabel#cardLabel {{
 QPushButton {{
     background: {p["surface_alt"]};
     border: 1px solid {p["border"]};
-    border-radius: 8px;
-    padding: 6px 13px;
+    border-radius: 5px;
+    padding: 5px 12px;
     color: {p["text"]};
 }}
 QPushButton:hover {{
     background: {p["card_hover"]};
-    border-color: {p["accent"]};
+    border-color: {p["muted"]};
 }}
 QPushButton:disabled {{
     color: {p["muted"]};
@@ -392,19 +457,19 @@ QPushButton:disabled {{
     border-color: {p["border_subtle"]};
 }}
 QPushButton#primary {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {p["accent"]}, stop:1 {p["accent_glow"]});
+    background: {p["accent"]};
     border: 1px solid {p["accent"]};
-    color: #FFFFFF;
-    font-weight: 600;
-    padding: 7px 16px;
+    color: {p["accent_ink"]};
+    font-weight: 700;
+    padding: 6px 15px;
 }}
 QPushButton#primary:hover {{
     background: {p["accent_hover"]};
     border-color: {p["accent_hover"]};
 }}
 QPushButton#primary:disabled {{
-    background: {p["accent_soft"]};
-    border-color: {p["accent_soft"]};
+    background: {p["surface_alt"]};
+    border-color: {p["border_subtle"]};
     color: {p["muted"]};
 }}
 QPushButton#danger {{
@@ -420,31 +485,32 @@ QPushButton#ghost {{
     background: transparent;
     border: 1px solid transparent;
     color: {p["muted"]};
-    padding: 5px 10px;
+    padding: 4px 9px;
 }}
 QPushButton#ghost:hover {{
     background: {p["card_hover"]};
     color: {p["text"]};
 }}
 QPushButton#cmdTrigger {{
+    font-family: "Consolas", monospace;
     background: {p["input_bg"]};
     border: 1px solid {p["border"]};
-    border-radius: 9px;
-    padding: 5px 12px;
+    border-radius: 5px;
+    padding: 5px 11px;
     color: {p["muted"]};
-    font-size: 12px;
+    font-size: 11.5px;
 }}
 QPushButton#cmdTrigger:hover {{
-    border-color: {p["accent"]};
+    border-color: {p["muted"]};
     color: {p["text"]};
 }}
 QPushButton#headerQuickBtn {{
-    background: {p["surface_alt"]};
+    background: transparent;
     border: 1px solid {p["border"]};
-    border-radius: 10px;
-    padding: 3px 10px;
+    border-radius: 4px;
+    padding: 3px 9px;
     font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 500;
     color: {p["text_sec"]};
 }}
 QPushButton#headerQuickBtn:hover {{
@@ -453,42 +519,42 @@ QPushButton#headerQuickBtn:hover {{
     background: {p["accent_soft"]};
 }}
 
-/* Stepper Pills, Filter Chips & Segmented Controls */
+/* Flat Tab-Rail Navigation & Filter Chips */
 QPushButton[stepper="true"] {{
     background: transparent;
-    border: 1px solid transparent;
-    border-radius: 15px;
-    padding: 5px 13px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0px;
+    padding: 8px 12px 7px 12px;
     font-size: 12.5px;
     font-weight: 500;
     color: {p["muted"]};
 }}
 QPushButton[stepper="true"]:hover {{
-    background: {p["card_hover"]};
     color: {p["text"]};
 }}
 QPushButton[stepper="true"][active="true"] {{
-    background: {p["accent_soft"]};
-    border: 1px solid {p["accent"]};
-    color: {p["accent_hover"]};
+    border-bottom: 2px solid {p["accent"]};
+    color: {p["text"]};
     font-weight: 600;
 }}
 
 QPushButton[chip="true"] {{
     background: {p["surface_alt"]};
     border: 1px solid {p["border"]};
-    border-radius: 14px;
-    padding: 4px 11px;
+    border-radius: 4px;
+    padding: 4px 10px;
     font-size: 12px;
     color: {p["text_sec"]};
 }}
 QPushButton[chip="true"]:hover {{
-    border-color: {p["accent"]};
+    border-color: {p["muted"]};
+    color: {p["text"]};
 }}
 QPushButton[chip="true"]:checked {{
-    background: {p["accent"]};
+    background: {p["accent_soft"]};
     border-color: {p["accent"]};
-    color: #FFFFFF;
+    color: {p["accent"]};
     font-weight: 600;
 }}
 
@@ -496,8 +562,8 @@ QPushButton[chip="true"]:checked {{
 QComboBox, QLineEdit, QSpinBox, QTextEdit, QPlainTextEdit {{
     background: {p["input_bg"]};
     border: 1px solid {p["border"]};
-    border-radius: 8px;
-    padding: 6px 10px;
+    border-radius: 5px;
+    padding: 5px 10px;
     color: {p["text"]};
 }}
 QComboBox:focus, QLineEdit:focus, QSpinBox:focus {{
@@ -515,42 +581,42 @@ QComboBox QAbstractItemView {{
     padding: 4px;
 }}
 
-/* Custom Polished Checkboxes & Radio Buttons */
+/* Refined Checkboxes & Radio Buttons */
 QCheckBox, QRadioButton {{
-    spacing: 8px;
+    spacing: 7px;
     color: {p["text_sec"]};
 }}
 QCheckBox::indicator {{
-    width: 16px;
-    height: 16px;
-    border-radius: 5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
     border: 1.5px solid {p["border"]};
     background: {p["input_bg"]};
 }}
 QCheckBox::indicator:hover {{
-    border-color: {p["accent"]};
+    border-color: {p["muted"]};
 }}
 QCheckBox::indicator:checked {{
-    background: {p["accent"]};
-    border-color: {p["accent"]};
-    image: url("{_CHECK_SVG}");
+    background: {p["accent_soft"]};
+    border-color: {p["accent_border"]};
+    image: url("{check_svg}");
 }}
 QRadioButton::indicator {{
-    width: 15px;
-    height: 15px;
-    border-radius: 8px;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
     border: 1.5px solid {p["border"]};
     background: {p["input_bg"]};
 }}
 QRadioButton::indicator:hover {{
-    border-color: {p["accent"]};
+    border-color: {p["muted"]};
 }}
 QRadioButton::indicator:checked {{
-    width: 9px;
-    height: 9px;
-    border-radius: 8px;
-    background: #FFFFFF;
-    border: 4.5px solid {p["accent"]};
+    width: 8px;
+    height: 8px;
+    border-radius: 7px;
+    background: {p["accent_ink"]};
+    border: 4px solid {p["accent"]};
 }}
 
 /* Tables & Trees */
@@ -558,18 +624,19 @@ QTreeWidget, QTableView, QTableWidget, QListWidget {{
     background: {p["table_bg"]};
     alternate-background-color: {p["table_alt"]};
     border: 1px solid {p["border_subtle"]};
-    border-radius: 10px;
+    border-radius: 5px;
     gridline-color: {p["border_subtle"]};
     outline: 0;
 }}
 QHeaderView::section {{
     background: {p["table_header"]};
     color: {p["muted"]};
+    font-family: "Consolas", monospace;
     font-weight: 600;
-    font-size: 12px;
+    font-size: 11px;
     border: none;
     border-bottom: 1px solid {p["border"]};
-    padding: 7px 8px;
+    padding: 6px 8px;
 }}
 QTreeWidget::item, QTableView::item, QTableWidget::item {{
     padding: 4px 6px;
@@ -583,70 +650,73 @@ QTreeView::item:selected, QTableView::item:selected, QTableWidget::item:selected
 QProgressBar {{
     background: {p["track"]};
     border: none;
-    border-radius: 4px;
-    height: 7px;
+    border-radius: 2px;
+    height: 5px;
     text-align: center;
     color: transparent;
 }}
 QProgressBar::chunk {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {p["accent"]}, stop:1 #38BDF8);
-    border-radius: 4px;
+    background: {p["accent"]};
+    border-radius: 2px;
 }}
 QSlider::groove:horizontal {{
-    height: 6px;
+    height: 4px;
     background: {p["track"]};
-    border-radius: 3px;
+    border-radius: 2px;
 }}
 QSlider::handle:horizontal {{
     background: {p["accent"]};
     border: 2px solid {p["surface"]};
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     margin: -5px 0;
-    border-radius: 8px;
+    border-radius: 7px;
 }}
 QSlider::sub-page:horizontal {{
     background: {p["accent"]};
-    border-radius: 3px;
+    border-radius: 2px;
 }}
 
 QSplitter::handle {{
     background: {p["border_subtle"]};
-    width: 4px;
-    height: 4px;
+    width: 3px;
+    height: 3px;
 }}
 
 /* Floating Toast & Command Palette */
 QFrame#toastBanner {{
     background: {p["toast_bg"]};
-    border: 1px solid {p["accent"]};
-    border-radius: 12px;
+    border: 1px solid {p["border"]};
+    border-radius: 5px;
 }}
 QLabel#toastText {{
-    color: {toast_fg};
+    color: {p["toast_fg"]};
     font-weight: 600;
-    font-size: 12.5px;
+    font-size: 12px;
 }}
 QDialog#commandPalette {{
-    background: {p["card"]};
-    border: 1.5px solid {p["accent"]};
-    border-radius: 14px;
+    background: {p["surface"]};
+    border: 1px solid {p["border"]};
+    border-radius: 7px;
 }}
 QLineEdit#paletteInput {{
     background: {p["input_bg"]};
     border: 1px solid {p["border"]};
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 14px;
+    border-radius: 5px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+}}
+QLineEdit#paletteInput:focus {{
+    border-color: {p["accent"]};
 }}
 QListWidget#paletteList {{
     background: transparent;
     border: none;
 }}
 QListWidget#paletteList::item {{
-    padding: 9px 12px;
-    border-radius: 8px;
-    margin: 2px 0;
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin: 1px 0;
 }}
 QListWidget#paletteList::item:selected {{
     background: {p["accent_soft"]};
@@ -656,12 +726,12 @@ QListWidget#paletteList::item:selected {{
 /* Scrollbars */
 QScrollBar:vertical {{
     background: transparent;
-    width: 10px;
+    width: 9px;
     margin: 2px;
 }}
 QScrollBar::handle:vertical {{
     background: {p["scroll"]};
-    border-radius: 4px;
+    border-radius: 3px;
     min-height: 36px;
 }}
 QScrollBar::handle:vertical:hover {{
@@ -669,12 +739,12 @@ QScrollBar::handle:vertical:hover {{
 }}
 QScrollBar:horizontal {{
     background: transparent;
-    height: 10px;
+    height: 9px;
     margin: 2px;
 }}
 QScrollBar::handle:horizontal {{
     background: {p["scroll"]};
-    border-radius: 4px;
+    border-radius: 3px;
     min-width: 36px;
 }}
 QScrollBar::handle:horizontal:hover {{

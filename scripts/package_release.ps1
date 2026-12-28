@@ -1,6 +1,6 @@
 # Build DriveTidy Windows x64 Setup installer, Portable ZIP, and SHA256SUMS.txt into release/
 param(
-    [string]$Version = "2.0.0"
+    [string]$Version = "2.1.0"
 )
 
 $ErrorActionPreference = "Stop"

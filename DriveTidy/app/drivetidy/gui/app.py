@@ -22,13 +22,13 @@ from ..categories import CATEGORY_COLORS, CATEGORY_ORDER
 from ..resilience import ErrorEntry, classify_error, get_logger, volume_root
 from ..scanner import ScanResult, human_size
 from ..settings import UserSettings, load_settings, save_settings
-from .icons import IconBadge
+from .icons import GlyphIcon, IconBadge
 from .models import FileExplorerModel, PlanModel
 from .support import (
     ThumbnailManager, Worker, disk_usage_for, drive_signature, list_drives,
     open_file, reveal, start_worker,
 )
-from .theme import build_stylesheet
+from .theme import build_stylesheet, get_palette
 from .widgets import (
     AccordionSection, AccordionStack, BeforeAfterBanner, CategoryBarsWidget,
     CommandPaletteDialog, DiagnosticsDialog, DiskUsageBar, DriveTileCard, DropFolderTile,
@@ -37,14 +37,14 @@ from .widgets import (
 )
 
 APP_NAME = "DriveTidy"
-APP_VERSION = "2.0"
+APP_VERSION = "2.1"
 
 _PRESET_META = {
-    "balanced": ("wand", "#3B82F6", "Year/Month media, smart doc topics, Artist/Album music."),
-    "photographer": ("camera", "#06B6D4", "Photos by Year/Month/Camera + YYYY-MM-DD filename prefix."),
-    "documents": ("doc", "#22C55E", "Groups Finance, Legal, Medical & Scans + cleans copy names."),
-    "minimalist": ("layers", "#A855F7", "Clean shallow Year-only folders with minimal nesting."),
-    "clean_only": ("broom", "#F59E0B", "Isolates duplicates & junk only — leaves regular files untouched."),
+    "balanced": ("organize", "#E59A2B", "Year/Month media, topic-grouped docs, Artist/Album music."),
+    "photographer": ("camera", "#E59A2B", "Photos by Year/Month/Camera + YYYY-MM-DD filename prefix."),
+    "documents": ("doc", "#E59A2B", "Groups Finance, Legal, Medical & Scans + cleans copy names."),
+    "minimalist": ("layers", "#E59A2B", "Shallow Year-only folders with minimal directory depth."),
+    "clean_only": ("broom", "#E59A2B", "Isolates duplicates & junk only — leaves other files in place."),
 }
 
 
@@ -104,48 +104,48 @@ class MainWindow(QMainWindow):
         self.welcome_card = self._build_welcome_hero()
         self.stack.add_widget(self.welcome_card)
 
-        # 6 Primary Accordion Sections with crisp vector icons
+        # 6 Primary Architectural Accordion Sections (01..06)
         self.sec_overview = self._add_top_accordion(
-            "overview", "Overview & Drive Health",
-            "Analyze any drive to see Health Score, interactive Storage Treemap, and smart recommendations",
-            "health", "#3B82F6", expanded=False,
+            "overview", "Overview & Health",
+            "Analyze any drive to inspect health metrics, storage map, and actionable findings",
+            "health", "#E59A2B", expanded=False, index_label="01",
         )
         self._populate_overview(self.sec_overview.content_layout)
 
         self.sec_explorer = self._add_top_accordion(
-            "explorer", "Smart File Explorer & Storage Hotspots",
-            "Search every file, filter by smart chips (large, stale, blurry, GPS, smart docs), or inspect largest folders",
-            "explorer", "#10B981", expanded=False,
+            "explorer", "File Explorer",
+            "Sub-millisecond FTS5 search, operator filters (ext:, >50mb, year:, is:blurry), and largest folders",
+            "explorer", "#E59A2B", expanded=False, index_label="02",
         )
         self._populate_explorer(self.sec_explorer.content_layout)
 
         self.sec_duplicates = self._add_top_accordion(
             "duplicates", "Duplicates & Similar Photos",
-            "Exact BLAKE2b copies & perceptual photo matcher with Side-by-Side and Split-Wipe visual comparison",
-            "duplicates", "#F59E0B", expanded=False,
+            "Exact BLAKE2b copies and perceptual photo matcher with Side-by-Side and Split-Wipe compare",
+            "duplicates", "#E59A2B", expanded=False, index_label="03",
         )
-        self.sec_duplicates.add_header_action("Smart select", self._quick_smart_select_dups)
+        self.sec_duplicates.add_header_action("Auto-select", self._quick_smart_select_dups)
         self._populate_duplicates(self.sec_duplicates.content_layout)
 
         self.sec_bundles = self._add_top_accordion(
-            "bundles", "Protected Projects & App Bundles",
-            "Auto-detected Git repos, code/creative projects, websites & portable apps kept safe from splitting",
-            "shield", "#8B5CF6", expanded=False,
+            "bundles", "Protected Bundles",
+            "Detected Git repos, code/creative projects, websites, and portable apps kept intact",
+            "shield", "#E59A2B", expanded=False, index_label="04",
         )
         self._populate_bundles(self.sec_bundles.content_layout)
 
         self.sec_organize = self._add_top_accordion(
-            "organize", "Smart Organizer, Rules & Live Preview",
-            "Visual presets, Before → After summary, smart document topics, custom rules, and folder tree preview",
-            "wand", "#2563EB", expanded=False,
+            "organize", "Organizer & Rules",
+            "Layout presets, topic classification, custom routing rules, and dry-run folder tree preview",
+            "organize", "#E59A2B", expanded=False, index_label="05",
         )
-        self.sec_organize.add_header_action("Quick preview", self._quick_preview_from_header)
+        self.sec_organize.add_header_action("Preview plan", self._quick_preview_from_header)
         self._populate_organize(self.sec_organize.content_layout)
 
         self.sec_history = self._add_top_accordion(
-            "history", "Quarantine Manager & Undo History",
-            "Inspect _Duplicates & _Junk (safe Windows Recycle Bin cleanup) and one-click Undo of past runs",
-            "history", "#06B6D4", expanded=False,
+            "history", "Quarantine & Undo",
+            "Inspect _Duplicates & _Junk (Windows Recycle Bin cleanup) and one-click undo logs",
+            "history", "#E59A2B", expanded=False, index_label="06",
         )
         self._populate_history(self.sec_history.content_layout)
         self.sec_history.toggled.connect(lambda _sid, exp: exp and self.refresh_history_and_quarantine())
@@ -270,15 +270,19 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- Accordion Helpers & Theme
     def _add_top_accordion(
-        self, sid: str, title: str, subtitle: str, icon_name: str, accent: str, expanded: bool = False
+        self, sid: str, title: str, subtitle: str, icon_name: str, accent: str,
+        expanded: bool = False, index_label: str = "",
     ) -> AccordionSection:
-        sec = AccordionSection(sid, title, subtitle=subtitle, icon_name=icon_name, accent_color=accent, expanded=expanded)
+        sec = AccordionSection(
+            sid, title, subtitle=subtitle, icon_name=icon_name,
+            accent_color=accent, expanded=expanded, index_label=index_label,
+        )
         self.stack.add_section(sec)
         self._all_accordions.append(sec)
         return sec
 
     def _make_sub_accordion(
-        self, sid: str, title: str, subtitle: str = "", icon_name: str = "sliders", accent: str = "#3B82F6", expanded: bool = False
+        self, sid: str, title: str, subtitle: str = "", icon_name: str = "sliders", accent: str = "#E59A2B", expanded: bool = False
     ) -> AccordionSection:
         sec = AccordionSection(sid, title, subtitle=subtitle, icon_name=icon_name, accent_color=accent, expanded=expanded, nested=True)
         self._all_accordions.append(sec)
@@ -286,10 +290,12 @@ class MainWindow(QMainWindow):
 
     def apply_theme(self, theme_name: str, notify: bool = True) -> None:
         self.settings.theme = theme_name
+        pal = get_palette(theme_name)
         app = QApplication.instance()
         if app:
             app.setStyleSheet(build_stylesheet(theme_name))
         self.btn_theme.setText("Light" if theme_name == "dark" else "Dark")
+        self.brand_badge.set_accent(pal["accent"])
         self.disk_bar.set_theme(theme_name)
         self.health_ring.set_theme(theme_name)
         self.treemap.set_theme(theme_name)
@@ -297,11 +303,13 @@ class MainWindow(QMainWindow):
         self.timeline_chart.set_theme(theme_name)
         for tile in self._drive_tiles:
             tile.set_theme(theme_name)
+        for card in self._preset_cards.values():
+            card.set_theme(theme_name)
         for sec in self._all_accordions:
             sec.set_theme(theme_name)
         save_settings(self.settings)
         if notify:
-            self.toast.show_message(f"Switched to {'Midnight Dark' if theme_name == 'dark' else 'Crisp Light'} theme", "info", 2000)
+            self.toast.show_message(f"Switched to {'Obsidian Graphite' if theme_name == 'dark' else 'Alabaster Parchment'} theme", "info", 2000)
 
     def toggle_theme(self) -> None:
         self.apply_theme("light" if self.settings.theme == "dark" else "dark", notify=True)
@@ -376,9 +384,10 @@ class MainWindow(QMainWindow):
 
         # Row 1: Brand + Drive selector + Disk bar + Primary Analyze + Ctrl+K + Theme
         r1 = QHBoxLayout()
-        r1.setSpacing(9)
+        r1.setSpacing(8)
 
-        r1.addWidget(IconBadge("brand", "#3B82F6", size=32))
+        self.brand_badge = IconBadge("brand", "#E59A2B", size=28)
+        r1.addWidget(self.brand_badge)
         brand = QLabel(APP_NAME, objectName="brandTitle")
         ver = QLabel(f"v{APP_VERSION}", objectName="brandVersion")
         r1.addWidget(brand)
@@ -393,12 +402,12 @@ class MainWindow(QMainWindow):
         r1.addWidget(self.drive_box, 1)
 
         self.disk_bar = DiskUsageBar()
-        self.disk_bar.setFixedWidth(165)
+        self.disk_bar.setFixedWidth(155)
         r1.addWidget(self.disk_bar)
 
         b_ref = QPushButton("↻")
-        b_ref.setFixedWidth(36)
-        b_ref.setStyleSheet("padding: 4px; font-size: 15px;")
+        b_ref.setFixedWidth(34)
+        b_ref.setStyleSheet("padding: 4px; font-size: 14px;")
         b_ref.setToolTip("Refresh connected drives (F5)")
         b_ref.clicked.connect(lambda: (self.refresh_drives(), self.toast.show_message("Drive list refreshed", "info", 1800)))
         r1.addWidget(b_ref)
@@ -407,7 +416,7 @@ class MainWindow(QMainWindow):
         b_browse.clicked.connect(self.browse_root)
         r1.addWidget(b_browse)
 
-        self.btn_scan = QPushButton("Analyze drive", objectName="primary")
+        self.btn_scan = QPushButton("Analyze", objectName="primary")
         self.btn_scan.clicked.connect(self.start_scan)
         r1.addWidget(self.btn_scan)
 
@@ -422,7 +431,7 @@ class MainWindow(QMainWindow):
         self.btn_cancel.hide()
         r1.addWidget(self.btn_cancel)
 
-        self.btn_palette = QPushButton("⌘  Ctrl+K  Quick actions", objectName="cmdTrigger")
+        self.btn_palette = QPushButton("Ctrl+K  Search", objectName="cmdTrigger")
         self.btn_palette.setToolTip("Open Command Palette (Ctrl+K) to jump anywhere or search files")
         self.btn_palette.clicked.connect(self.open_command_palette)
         r1.addWidget(self.btn_palette)
@@ -433,28 +442,28 @@ class MainWindow(QMainWindow):
         r1.addWidget(self.btn_theme)
         lay.addLayout(r1)
 
-        # Row 2: Live status + Progress + Scan options + Accordion layout switches
+        # Row 2: Live telemetry status + Progress + Scan switches + Accordion controls
         r2 = QHBoxLayout()
-        r2.setSpacing(12)
+        r2.setSpacing(10)
 
         self.prog_label = QLabel(
-            "Ready — pick a drive tile below or drag & drop any folder onto this window. Read-only until you apply.",
-            objectName="muted",
+            "Ready — select a volume below or drop any folder onto this window. Read-only until applied.",
+            objectName="monoMeta",
         )
         r2.addWidget(self.prog_label, 1)
 
         self.prog = QProgressBar()
-        self.prog.setFixedWidth(210)
+        self.prog.setFixedWidth(195)
         self.prog.hide()
         r2.addWidget(self.prog)
 
         self.btn_issues = QPushButton("0 Issues", objectName="issueBtn")
-        self.btn_issues.setToolTip("Inspect skipped files, recovered drive disconnects & friendly fixes")
+        self.btn_issues.setToolTip("Inspect skipped files, recovered drive disconnects & fixes")
         self.btn_issues.clicked.connect(self.open_diagnostics)
         self.btn_issues.hide()
         r2.addWidget(self.btn_issues)
 
-        self.chk_similar = QCheckBox("Similar photos")
+        self.chk_similar = QCheckBox("Similar")
         self.chk_similar.setChecked(self.settings.find_similar)
         self.chk_similar.setToolTip("Detect resized, re-compressed, or blurry burst photos")
         self.chk_similar.toggled.connect(self._save_scan_toggles)
@@ -466,28 +475,28 @@ class MainWindow(QMainWindow):
         self.chk_bundles.toggled.connect(self._save_scan_toggles)
         r2.addWidget(self.chk_bundles)
 
-        self.chk_cache = QCheckBox("Fast index cache")
+        self.chk_cache = QCheckBox("Index cache")
         self.chk_cache.setChecked(self.settings.use_index_cache)
-        self.chk_cache.setToolTip("Use persistent SQLite WAL index cache to skip re-reading unchanged metadata & hashes")
+        self.chk_cache.setToolTip("Use persistent SQLite WAL index cache to skip unchanged metadata & hashes")
         self.chk_cache.toggled.connect(self._save_scan_toggles)
         r2.addWidget(self.chk_cache)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.VLine)
-        sep.setStyleSheet("color:#222D45;")
+        sep = QFrame(objectName="ledgerSep")
+        sep.setFixedWidth(1)
+        sep.setFixedHeight(16)
         r2.addWidget(sep)
 
-        self.btn_focus_mode = QPushButton("Focus mode")
+        self.btn_focus_mode = QPushButton("Focus")
         self.btn_focus_mode.setProperty("chip", True)
         self.btn_focus_mode.setCheckable(True)
         self.btn_focus_mode.setChecked(self.settings.accordion_focus_mode)
-        self.btn_focus_mode.setToolTip("Exclusive accordion mode: keep one section open at a time")
+        self.btn_focus_mode.setToolTip("Single-open accordion mode")
         self.btn_focus_mode.toggled.connect(self._toggle_focus_mode)
         r2.addWidget(self.btn_focus_mode)
 
         b_exp = QPushButton("Expand all", objectName="ghost")
         b_exp.clicked.connect(lambda: self.stack.expand_all(True))
-        b_col = QPushButton("Collapse all", objectName="ghost")
+        b_col = QPushButton("Collapse", objectName="ghost")
         b_col.clicked.connect(lambda: self.stack.collapse_all(True))
         r2.addWidget(b_exp)
         r2.addWidget(b_col)
@@ -498,16 +507,16 @@ class MainWindow(QMainWindow):
     def _build_stepper_bar(self) -> QWidget:
         bar = QFrame(objectName="stepperBar")
         lay = QHBoxLayout(bar)
-        lay.setContentsMargins(18, 6, 18, 6)
-        lay.setSpacing(6)
+        lay.setContentsMargins(16, 0, 16, 0)
+        lay.setSpacing(4)
 
         steps = [
-            ("overview", "Overview && Health"),
-            ("explorer", "Smart Explorer"),
-            ("duplicates", "Duplicates"),
-            ("bundles", "Protected Bundles"),
-            ("organize", "Organize && Rules"),
-            ("history", "Quarantine && History"),
+            ("overview", "01 Overview"),
+            ("explorer", "02 Explorer"),
+            ("duplicates", "03 Duplicates"),
+            ("bundles", "04 Bundles"),
+            ("organize", "05 Organizer"),
+            ("history", "06 Quarantine"),
         ]
         for sid, label in steps:
             btn = QPushButton(label)
@@ -544,54 +553,44 @@ class MainWindow(QMainWindow):
         self.settings.use_index_cache = self.chk_cache.isChecked()
         save_settings(self.settings)
 
-    # ---------------------------------------------------------------- Welcome Hero with Visual Drive Cards
+    # ---------------------------------------------------------------- Welcome View with Hardware Drive Cards
     def _build_welcome_hero(self) -> QFrame:
         card = QFrame(objectName="heroCard")
         lay = QVBoxLayout(card)
-        lay.setContentsMargins(28, 26, 28, 26)
+        lay.setContentsMargins(24, 22, 24, 20)
         lay.setSpacing(16)
 
-        h = QLabel("Effortlessly analyze, declutter, and organize your drives.", objectName="heroTitle")
-        h.setAlignment(Qt.AlignCenter)
-        lay.addWidget(h)
-
+        hdr = QVBoxLayout()
+        hdr.setSpacing(4)
+        kicker = QLabel("DRIVE INSPECTOR  ·  READ-ONLY ANALYSIS", objectName="microLabel")
+        hdr.addWidget(kicker)
+        h = QLabel("Select a volume or drop a folder to inspect.", objectName="heroTitle")
+        hdr.addWidget(h)
         sub = QLabel(
-            "Click any connected drive below — or drag & drop a folder anywhere on this window. "
-            "DriveTidy scans read-only first, protects projects automatically, and gives full one-click Undo.",
+            "Scans read-only first, keeps Git repos and portable apps intact, and writes an undo log for every applied move.",
             objectName="muted",
         )
         sub.setWordWrap(True)
-        sub.setAlignment(Qt.AlignCenter)
-        lay.addWidget(sub)
+        hdr.addWidget(sub)
+        lay.addLayout(hdr)
 
-        # Visual Drive Tiles Row (populated dynamically in refresh_drives)
+        # Hardware Drive Tiles Row (populated dynamically in refresh_drives)
         self.drive_tiles_row = QHBoxLayout()
-        self.drive_tiles_row.setSpacing(12)
+        self.drive_tiles_row.setSpacing(10)
         lay.addLayout(self.drive_tiles_row)
 
-        # Compact 3-pillar trust badges
-        trust = QHBoxLayout()
-        trust.setSpacing(10)
-        for icon, title, desc, col in (
-            ("shield", "Zero-Risk Safety", "Nothing deleted — isolated in _Duplicates & _Junk with full Undo.", "#22C55E"),
-            ("layers", "Project Protection", "Git repos, code, websites & portable apps stay intact.", "#8B5CF6"),
-            ("wand", "Visual Intelligence", "Interactive Treemap, Split-Wipe photo compare & smart doc topics.", "#38BDF8"),
-        ):
-            pill = QFrame(objectName="recCard")
-            pl = QHBoxLayout(pill)
-            pl.setContentsMargins(12, 10, 12, 10)
-            pl.setSpacing(10)
-            pl.addWidget(IconBadge(icon, col, size=30))
-            col_l = QVBoxLayout()
-            col_l.setSpacing(1)
-            tl = QLabel(title, objectName="h3")
-            dl = QLabel(desc, objectName="cardLabel")
-            dl.setWordWrap(True)
-            col_l.addWidget(tl)
-            col_l.addWidget(dl)
-            pl.addLayout(col_l, 1)
-            trust.addWidget(pill, 1)
-        lay.addLayout(trust)
+        rule = QFrame(objectName="rowSep")
+        rule.setFixedHeight(1)
+        lay.addWidget(rule)
+
+        spec = QLabel(
+            "ZERO DELETION: duplicates isolate to _Duplicates, clutter to _Junk   ·   "
+            "SQLITE FTS5: instant sub-millisecond search   ·   "
+            "USB SAFE: auto-pause & resume on disconnect",
+            objectName="monoMeta",
+        )
+        spec.setWordWrap(True)
+        lay.addWidget(spec)
         return card
 
     def _rebuild_drive_tiles(self, drives) -> None:
@@ -670,43 +669,49 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- Accordion 1: Overview & Health
     def _populate_overview(self, lay: QVBoxLayout) -> None:
-        # 1-Click Smart Auto-Tidy Action Banner
+        # Quiet Action Strip (replaces loud gradient banner)
         self.smart_banner = QFrame(objectName="smartBanner")
         sb_l = QHBoxLayout(self.smart_banner)
-        sb_l.setContentsMargins(14, 11, 14, 11)
+        sb_l.setContentsMargins(14, 10, 12, 10)
         sb_l.setSpacing(12)
-        sb_l.addWidget(IconBadge("wand", "#38BDF8", size=34))
         sb_txt = QVBoxLayout()
         sb_txt.setSpacing(1)
-        self.sb_title = QLabel("Ready to tidy your drive safely", objectName="h3")
+        self.sb_title = QLabel("Ready to organize this volume safely", objectName="h3")
         self.sb_desc = QLabel("", objectName="muted")
         self.sb_desc.setWordWrap(True)
         sb_txt.addWidget(self.sb_title)
         sb_txt.addWidget(self.sb_desc)
         sb_l.addLayout(sb_txt, 1)
-        btn_quick_tidy = QPushButton("Preview Smart Tidy →", objectName="primary")
+        btn_quick_tidy = QPushButton("Preview organize plan →", objectName="primary")
         btn_quick_tidy.clicked.connect(self._quick_smart_tidy)
         sb_l.addWidget(btn_quick_tidy)
         lay.addWidget(self.smart_banner)
 
-        # 5 Clickable KPI cards
-        kpis = QHBoxLayout()
-        kpis.setSpacing(10)
-        self.card_files = StatCard("–", "Total files", "#3B82F6")
-        self.card_size = StatCard("–", "Total size", "#06B6D4")
-        self.card_dup = StatCard("–", "Exact duplicate waste", "#F59E0B")
-        self.card_sim = StatCard("–", "Similar photo groups", "#A855F7")
-        self.card_junk = StatCard("–", "Junk & empty folders", "#94A3B8")
+        # Unified Architectural Metric Ledger (5 hairline-divided telemetry cells)
+        ledger = QFrame(objectName="metricLedger")
+        kpis = QHBoxLayout(ledger)
+        kpis.setContentsMargins(0, 0, 0, 0)
+        kpis.setSpacing(0)
+        self.card_files = StatCard("–", "Total files")
+        self.card_size = StatCard("–", "Footprint")
+        self.card_dup = StatCard("–", "Duplicate waste")
+        self.card_sim = StatCard("–", "Similar sets")
+        self.card_junk = StatCard("–", "Clutter")
         self.card_files.clicked.connect(lambda: self._open_explorer_with(chip="all"))
         self.card_size.clicked.connect(lambda: self._open_explorer_with(chip="large"))
         self.card_dup.clicked.connect(lambda: self._open_duplicates_with("exact"))
         self.card_sim.clicked.connect(lambda: self._open_duplicates_with("similar"))
         self.card_junk.clicked.connect(lambda: self._open_explorer_with(chip="junk"))
-        for c in (self.card_files, self.card_size, self.card_dup, self.card_sim, self.card_junk):
+        cards = (self.card_files, self.card_size, self.card_dup, self.card_sim, self.card_junk)
+        for i, c in enumerate(cards):
+            if i > 0:
+                vsep = QFrame(objectName="ledgerSep")
+                vsep.setFixedWidth(1)
+                kpis.addWidget(vsep)
             kpis.addWidget(c, 1)
-        lay.addLayout(kpis)
+        lay.addWidget(ledger)
 
-        # Middle split: Animated Health Ring + Timeline (left) | Smart Recommendations (right)
+        # Middle split: Calibrated Health Dial + Timeline (left) | Actionable Findings List (right)
         mid = QHBoxLayout()
         mid.setSpacing(12)
 
@@ -716,7 +721,7 @@ class MainWindow(QMainWindow):
         health_card = QFrame(objectName="card")
         hl = QVBoxLayout(health_card)
         hl.setContentsMargins(14, 12, 14, 12)
-        hl.addWidget(QLabel("Drive Health Score", objectName="h2"))
+        hl.addWidget(QLabel("DRIVE HEALTH", objectName="microLabel"))
         self.health_ring = HealthRingWidget()
         hl.addWidget(self.health_ring)
         left_col.addWidget(health_card)
@@ -725,9 +730,9 @@ class MainWindow(QMainWindow):
         tl = QVBoxLayout(time_card)
         tl.setContentsMargins(14, 12, 14, 12)
         th = QHBoxLayout()
-        th.addWidget(QLabel("Files by Year", objectName="h2"))
+        th.addWidget(QLabel("FILES BY YEAR", objectName="microLabel"))
         th.addStretch(1)
-        th.addWidget(QLabel("Click any year to explore", objectName="muted"))
+        th.addWidget(QLabel("Click any bar to filter", objectName="monoMeta"))
         tl.addLayout(th)
         self.timeline_chart = TimelineChartWidget()
         self.timeline_chart.yearClicked.connect(lambda y: self._open_explorer_with(year=y))
@@ -737,42 +742,43 @@ class MainWindow(QMainWindow):
 
         rec_card = QFrame(objectName="card")
         rl = QVBoxLayout(rec_card)
-        rl.setContentsMargins(14, 12, 14, 12)
-        rl.setSpacing(8)
+        rl.setContentsMargins(14, 12, 14, 10)
+        rl.setSpacing(6)
         rh = QHBoxLayout()
-        rh.addWidget(QLabel("Smart Recommendations", objectName="h2"))
+        rh.addWidget(QLabel("ACTIONABLE FINDINGS", objectName="microLabel"))
         rh.addStretch(1)
-        self.rec_meta = QLabel("", objectName="muted")
+        self.rec_meta = QLabel("", objectName="monoMeta")
         rh.addWidget(self.rec_meta)
         rl.addLayout(rh)
         self.rec_list_lay = QVBoxLayout()
-        self.rec_list_lay.setSpacing(8)
+        self.rec_list_lay.setSpacing(0)
         rl.addLayout(self.rec_list_lay)
         rl.addStretch(1)
         mid.addWidget(rec_card, 6)
         lay.addLayout(mid)
 
-        # Interactive Visual Storage Treemap / Category Bars Switcher Card
+        # Architectural Storage Map Card
         cat_card = QFrame(objectName="card")
         cl = QVBoxLayout(cat_card)
         cl.setContentsMargins(14, 12, 14, 12)
         cl.setSpacing(10)
         ch = QHBoxLayout()
         ch.setSpacing(8)
-        ch.addWidget(QLabel("Visual Storage Map", objectName="h2"))
+        ch.addWidget(QLabel("STORAGE MAP", objectName="microLabel"))
+        ch.addSpacing(4)
         self.btn_viz_map = QPushButton("Treemap")
         self.btn_viz_map.setProperty("chip", True)
         self.btn_viz_map.setCheckable(True)
         self.btn_viz_map.setChecked(True)
         self.btn_viz_map.clicked.connect(lambda: self._set_storage_viz(0))
-        self.btn_viz_bars = QPushButton("Category Bars")
+        self.btn_viz_bars = QPushButton("Bars")
         self.btn_viz_bars.setProperty("chip", True)
         self.btn_viz_bars.setCheckable(True)
         self.btn_viz_bars.clicked.connect(lambda: self._set_storage_viz(1))
         ch.addWidget(self.btn_viz_map)
         ch.addWidget(self.btn_viz_bars)
         ch.addStretch(1)
-        btn_html = QPushButton("Export HTML Report…")
+        btn_html = QPushButton("Export HTML…")
         btn_html.clicked.connect(self.export_html)
         btn_csv = QPushButton("Export CSV…")
         btn_csv.clicked.connect(self.export_csv)
@@ -790,7 +796,7 @@ class MainWindow(QMainWindow):
         cl.addWidget(self.storage_viz_stack)
         lay.addWidget(cat_card)
 
-        self.ov_footer = QLabel("", objectName="muted")
+        self.ov_footer = QLabel("", objectName="monoMeta")
         self.ov_footer.setWordWrap(True)
         self.ov_footer.setTextFormat(Qt.RichText)
         lay.addWidget(self.ov_footer)
@@ -873,7 +879,7 @@ class MainWindow(QMainWindow):
             ("blurry", "Blurry photos"),
             ("gps", "Has GPS"),
             ("screens", "Screenshots"),
-            ("smart_docs", "Smart docs"),
+            ("smart_docs", "Tagged docs"),
             ("excluded", "Excluded"),
         ]
         for idx, (key, label) in enumerate(chip_defs):
@@ -912,7 +918,7 @@ class MainWindow(QMainWindow):
         self.exp_stack.addWidget(self.exp_table)
 
         self.folder_table = QTableWidget(0, 5)
-        self.folder_table.setHorizontalHeaderLabels(["Folder", "Dominant Category", "Total Files", "Direct Files", "Total Size"])
+        self.folder_table.setHorizontalHeaderLabels(["FOLDER", "DOMINANT CATEGORY", "TOTAL FILES", "DIRECT", "SIZE"])
         self.folder_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.folder_table.verticalHeader().hide()
         self.folder_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -930,7 +936,7 @@ class MainWindow(QMainWindow):
         self.exp_status = QLabel("No files analyzed yet.", objectName="muted")
         act.addWidget(self.exp_status, 1)
         self.exp_speed_badge = QLabel("", objectName="badge")
-        self.exp_speed_badge.setProperty("tone", "info")
+        self.exp_speed_badge.setProperty("tone", "neutral")
         self.exp_speed_badge.hide()
         act.addWidget(self.exp_speed_badge)
         b_open = QPushButton("Open")
@@ -992,9 +998,9 @@ class MainWindow(QMainWindow):
         self.btn_rematch.clicked.connect(self.rematch_similar)
         r2.addWidget(self.btn_rematch)
         r2.addStretch(1)
-        b_sel = QPushButton("Smart select")
+        b_sel = QPushButton("Auto-select")
         b_sel.clicked.connect(lambda: self.bulk_select(True))
-        b_unsel = QPushButton("Unselect all")
+        b_unsel = QPushButton("Clear marks")
         b_unsel.clicked.connect(lambda: self.bulk_select(False))
         r2.addWidget(b_sel)
         r2.addWidget(b_unsel)
@@ -1009,7 +1015,7 @@ class MainWindow(QMainWindow):
         split.setMaximumHeight(510)
 
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["File", "Folder", "Size", "Quality / Match", "Date", "Camera"])
+        self.tree.setHeaderLabels(["FILE", "FOLDER", "SIZE", "QUALITY / MATCH", "DATE", "CAMERA"])
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
         self.tree.header().setSectionResizeMode(1, QHeaderView.Stretch)
@@ -1030,8 +1036,8 @@ class MainWindow(QMainWindow):
         lay.addWidget(split)
 
         note = QLabel(
-            "☑ Checked copies are moved safely to _Duplicates when you apply a plan (never deleted). "
-            "Try “Split Wipe” mode in the compare panel to drag a divider directly across two similar photos!",
+            "Checked copies move safely to _Duplicates when you apply a plan (never deleted). "
+            "Switch Visual Compare to Split Wipe to drag a divider directly across two similar photos.",
             objectName="muted",
         )
         note.setWordWrap(True)
@@ -1066,7 +1072,7 @@ class MainWindow(QMainWindow):
         lay.addLayout(top)
 
         self.bundle_table = QTableWidget(0, 6)
-        self.bundle_table.setHorizontalHeaderLabels(["Bundle Name", "Detected Type", "Location", "Files", "Size", "Organize Action"])
+        self.bundle_table.setHorizontalHeaderLabels(["BUNDLE", "TYPE", "LOCATION", "FILES", "SIZE", "ACTION"])
         self.bundle_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
         self.bundle_table.verticalHeader().hide()
         self.bundle_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -1112,22 +1118,22 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------- Accordion 5: Organize & Rules (Nested Accordions!)
     def _populate_organize(self, lay: QVBoxLayout) -> None:
-        # Sub-Accordion 5A: Visual Smart Presets & Destination
+        # Sub-Accordion 5A: Presets & Destination
         self.sub_org_preset = self._make_sub_accordion(
             "org_preset",
-            "Smart Presets & Destination",
-            "Pick a visual preset card, choose your destination folder, and select Move or Copy",
-            icon_name="wand",
-            accent="#2563EB",
+            "Presets & Destination",
+            "Select a layout preset, destination folder, and Move or Copy mode",
+            icon_name="organize",
+            accent="#E59A2B",
             expanded=True,
         )
         p_lay = self.sub_org_preset.content_layout
 
-        # 5 Visual Preset Cards!
+        # 5 Preset Cards
         prow = QHBoxLayout()
         prow.setSpacing(8)
         for key, info in organizer.PRESETS.items():
-            icon, accent, short_desc = _PRESET_META.get(key, ("wand", "#3B82F6", info["description"]))
+            icon, accent, short_desc = _PRESET_META.get(key, ("organize", "#E59A2B", info["description"]))
             card = PresetCard(key, info["label"], short_desc, icon, accent)
             card.clicked.connect(self._apply_preset)
             self._preset_cards[key] = card
@@ -1167,13 +1173,13 @@ class MainWindow(QMainWindow):
         p_lay.addLayout(dg)
         lay.addWidget(self.sub_org_preset)
 
-        # Sub-Accordion 5B: Smart Sorting, Naming & Cleanup
+        # Sub-Accordion 5B: Sorting, Naming & Cleanup
         self.sub_org_opts = self._make_sub_accordion(
             "org_opts",
-            "Smart Sorting, Filename Formatting & Cleanup",
-            "Fine-tune date hierarchy, smart document topics, filename cleaning, and quarantine rules",
+            "Sorting, Filename Formatting & Cleanup",
+            "Configure date hierarchy, document topic folders, filename cleanup, and quarantine handling",
             icon_name="sliders",
-            accent="#0EA5E9",
+            accent="#E59A2B",
             expanded=False,
         )
         o_lay = self.sub_org_opts.content_layout
@@ -1231,10 +1237,10 @@ class MainWindow(QMainWindow):
         # Sub-Accordion 5C: Categories & Custom Routing Rules
         self.sub_org_rules = self._make_sub_accordion(
             "org_rules",
-            "Categories & Custom Routing Rules",
-            "Choose included categories and define custom routing rules (highest priority)",
+            "Categories & Routing Rules",
+            "Choose included categories and define custom routing rules (evaluated first)",
             icon_name="layers",
-            accent="#EC4899",
+            accent="#E59A2B",
             expanded=False,
         )
         r_lay = self.sub_org_rules.content_layout
@@ -1301,13 +1307,13 @@ class MainWindow(QMainWindow):
         r_lay.addWidget(self.rules_table)
         lay.addWidget(self.sub_org_rules)
 
-        # Sub-Accordion 5D: Live Dry-Run Preview (Before → After + Table + Tree)
+        # Sub-Accordion 5D: Dry-Run Plan Preview & Apply
         self.sub_org_preview = self._make_sub_accordion(
             "org_preview",
-            "Dry-Run Plan Preview & Apply",
-            "Visualize the Before → After transformation and resulting folder tree before touching your drive",
+            "Dry-Run Preview & Apply",
+            "Inspect the Before → After diff and planned folder tree before touching your drive",
             icon_name="tree",
-            accent="#22C55E",
+            accent="#E59A2B",
             expanded=True,
         )
         pv_lay = self.sub_org_preview.content_layout
@@ -1373,7 +1379,7 @@ class MainWindow(QMainWindow):
         self.plan_stack.addWidget(self.plan_view)
 
         self.plan_tree = QTreeWidget()
-        self.plan_tree.setHeaderLabels(["Planned Destination Folder", "Items", "Size", "Contents"])
+        self.plan_tree.setHeaderLabels(["PLANNED DESTINATION", "ITEMS", "SIZE", "ACTIONS"])
         self.plan_tree.setAlternatingRowColors(True)
         self.plan_tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
         self.plan_tree.setColumnWidth(1, 90)
@@ -1697,10 +1703,10 @@ class MainWindow(QMainWindow):
             return
         r = self.res
         dups = len(r.exact_groups) + len(r.similar_groups)
-        self._stepper_btns["overview"].setText(f"Overview ({r.health.score})")
-        self._stepper_btns["explorer"].setText(f"Explorer ({len(r.files):,})")
-        self._stepper_btns["duplicates"].setText(f"Duplicates ({dups:,})" if dups else "Duplicates")
-        self._stepper_btns["bundles"].setText(f"Bundles ({len(r.bundles)})" if r.bundles else "Bundles")
+        self._stepper_btns["overview"].setText(f"01 Overview · {r.health.score}")
+        self._stepper_btns["explorer"].setText(f"02 Explorer · {len(r.files):,}")
+        self._stepper_btns["duplicates"].setText(f"03 Duplicates · {dups:,}" if dups else "03 Duplicates")
+        self._stepper_btns["bundles"].setText(f"04 Bundles · {len(r.bundles)}" if r.bundles else "04 Bundles")
 
     # ---------------------------------------------------------------- Overview Populate
     def fill_overview(self, animate_ring: bool = True) -> None:
@@ -1708,32 +1714,37 @@ class MainWindow(QMainWindow):
         if not r or not r.health:
             return
         h: insights.HealthReport = r.health
+        pal = get_palette(self.settings.theme)
         exact_waste = sum(g.potential for g in r.exact_groups)
         junk_cnt = sum(1 for f in r.files if f.junk_reason)
         dup_cnt = sum(len(g.files) - 1 for g in r.exact_groups)
 
-        # Smart Auto-Tidy Banner text
+        # Direct, honest Action Strip text
         highlights = []
         if dup_cnt:
-            highlights.append(f"{dup_cnt:,} exact duplicates ({human_size(exact_waste)})")
+            highlights.append(f"{dup_cnt:,} exact duplicate{'s' if dup_cnt != 1 else ''} ({human_size(exact_waste)})")
         if junk_cnt:
-            highlights.append(f"{junk_cnt:,} junk files")
+            highlights.append(f"{junk_cnt:,} junk file{'s' if junk_cnt != 1 else ''}")
         if r.bundles:
-            highlights.append(f"{len(r.bundles)} projects auto-protected")
+            highlights.append(f"{len(r.bundles)} project bundle{'s' if len(r.bundles) != 1 else ''} protected")
         if highlights:
-            self.sb_title.setText(f"Smart Tidy ready — {', '.join(highlights[:2])}")
+            self.sb_title.setText(f"Ready to isolate {', '.join(highlights[:2])}")
             self.sb_desc.setText(
-                f"Detected {' · '.join(highlights)}. Click once to preview a safe, reversible organization plan."
+                f"{'  ·  '.join(highlights)}. Preview the dry-run folder tree before modifying any file."
             )
         else:
-            self.sb_title.setText("Your drive is looking clean!")
-            self.sb_desc.setText("Preview a tidy categorized folder structure or browse your files interactively below.")
+            self.sb_title.setText("Volume looks clean")
+            self.sb_desc.setText("No duplicate waste or clutter flagged. You can still preview a categorized layout.")
 
-        self.card_files.set_value(f"{len(r.files):,}", f"{len(r.bundles)} protected bundles" if r.bundles else "")
-        self.card_size.set_value(human_size(r.total_size), f"{h.large_count} files > 50 MB" if h.large_count else "")
-        self.card_dup.set_value(human_size(exact_waste), f"{len(r.exact_groups):,} exact groups")
-        self.card_sim.set_value(f"{len(r.similar_groups):,}", f"{h.blurry_count} blurry detected" if h.blurry_count else "perceptual groups")
-        self.card_junk.set_value(f"{junk_cnt:,}", f"+ {len(r.empty_dirs):,} empty folders" if r.empty_dirs else "junk files")
+        self.card_files.set_value(f"{len(r.files):,}", f"{len(r.bundles)} protected" if r.bundles else "", "")
+        self.card_size.set_value(human_size(r.total_size), f"{h.large_count} > 50 MB" if h.large_count else "scanned volume", "")
+        self.card_dup.set_value(
+            human_size(exact_waste),
+            f"{len(r.exact_groups):,} exact group{'s' if len(r.exact_groups) != 1 else ''}",
+            pal["accent"] if exact_waste > 0 else "",
+        )
+        self.card_sim.set_value(f"{len(r.similar_groups):,}", f"{h.blurry_count} blurry" if h.blurry_count else "perceptual sets", "")
+        self.card_junk.set_value(f"{junk_cnt:,}", f"+ {len(r.empty_dirs):,} empty dirs" if r.empty_dirs else "junk files", "")
 
         self.health_ring.set_health(h.score, h.grade, h.color, h.subscores, animate=animate_ring)
         self.timeline_chart.set_data(h.timeline)
@@ -1742,10 +1753,10 @@ class MainWindow(QMainWindow):
         self.bars.set_data(cat_data)
 
         self.sec_overview.set_subtitle(
-            f"{len(r.files):,} files · {human_size(r.total_size)} · Health Score {h.score}/100 ({h.grade}) · scanned in {r.scan_seconds:.1f}s"
+            f"{len(r.files):,} files · {human_size(r.total_size)} · Health {h.score}/100 ({h.grade}) · {r.scan_seconds:.1f}s"
         )
         tone = "success" if h.score >= 85 else ("info" if h.score >= 68 else ("warning" if h.score >= 48 else "danger"))
-        self.sec_overview.set_badge(f"{h.grade} · {h.score}/100", tone)
+        self.sec_overview.set_badge(f"{h.grade.upper()} · {h.score}/100", tone)
 
         while self.rec_list_lay.count():
             item = self.rec_list_lay.takeAt(0)
@@ -1755,22 +1766,28 @@ class MainWindow(QMainWindow):
                 wdg.setParent(None)
                 wdg.deleteLater()
 
-        self.rec_meta.setText(f"{len(h.recommendations)} insights")
-        sev_colors = {"high": "#EF4444", "medium": "#F59E0B", "info": "#38BDF8", "success": "#22C55E"}
-        for rec in h.recommendations[:5]:
+        self.rec_meta.setText(f"{len(h.recommendations)} items")
+        sev_colors = {"high": "#C9524F", "medium": pal["accent"], "info": pal["muted"], "success": "#439E72"}
+        shown_recs = h.recommendations[:5]
+        for idx_r, rec in enumerate(shown_recs):
+            if idx_r > 0:
+                sep = QFrame(objectName="rowSep")
+                sep.setFixedHeight(1)
+                self.rec_list_lay.addWidget(sep)
+
             row_card = QFrame(objectName="recCard")
-            row_card.setMinimumHeight(74)
+            row_card.setMinimumHeight(64)
             hl = QHBoxLayout(row_card)
-            hl.setContentsMargins(10, 10, 12, 10)
+            hl.setContentsMargins(2, 10, 2, 10)
             hl.setSpacing(10)
 
-            bar = QFrame()
-            bar.setFixedWidth(4)
-            bar.setStyleSheet(f"background:{sev_colors.get(rec.severity, '#38BDF8')}; border-radius:2px;")
-            hl.addWidget(bar)
+            dot = QFrame()
+            dot.setFixedSize(7, 7)
+            dot.setStyleSheet(f"background:{sev_colors.get(rec.severity, pal['muted'])}; border-radius:3.5px;")
+            hl.addWidget(dot, 0, Qt.AlignTop)
 
             txt = QVBoxLayout()
-            txt.setSpacing(3)
+            txt.setSpacing(2)
             t_lbl = QLabel(rec.title, objectName="h3")
             t_lbl.setWordWrap(True)
             t_lbl.setMinimumWidth(0)
@@ -1783,7 +1800,7 @@ class MainWindow(QMainWindow):
 
             act_btn = QPushButton(rec.action_label.replace("&", "&&"))
             act_btn.clicked.connect(lambda _=False, r_obj=rec: self._execute_recommendation(r_obj))
-            hl.addWidget(act_btn)
+            hl.addWidget(act_btn, 0, Qt.AlignVCenter)
             self.rec_list_lay.addWidget(row_card)
 
         parts = []
@@ -1792,11 +1809,11 @@ class MainWindow(QMainWindow):
         if h.gps_count:
             parts.append(f"<b>GPS Photos:</b> {h.gps_count:,}")
         if h.doc_topics:
-            parts.append("<b>Smart Doc Topics:</b> " + ", ".join(f"{k} ({v})" for k, v in list(h.doc_topics.items())[:5]))
+            parts.append("<b>Document Topics:</b> " + ", ".join(f"{k} ({v})" for k, v in list(h.doc_topics.items())[:5]))
         if h.stale_count:
-            parts.append(f"<b>Stale (>2 yrs):</b> {h.stale_count:,} files ({human_size(h.stale_size)})")
+            parts.append(f"<b>Stale (&gt;2 yrs):</b> {h.stale_count:,} ({human_size(h.stale_size)})")
         if r.errors:
-            parts.append(f"<span style='color:#F87171'><b>Read errors:</b> {len(r.errors):,}</span>")
+            parts.append(f"<span style='color:#C9524F'><b>Read errors:</b> {len(r.errors):,}</span>")
         self.ov_footer.setText("   ·   ".join(parts))
 
     def _execute_recommendation(self, rec: insights.Recommendation) -> None:
@@ -2106,7 +2123,7 @@ class MainWindow(QMainWindow):
                 qcol = f"~{g.similarity_pct}% visual match"
             top = QTreeWidgetItem([label, "", human_size(g.potential) + " extra", qcol, "", ""])
             top.setFont(0, bold)
-            top.setForeground(0, QColor("#FBBF24" if g.kind == "exact" else "#60A5FA"))
+            top.setForeground(0, QColor("#D99126" if g.kind == "exact" else "#5B84A8"))
             top.setData(0, Qt.UserRole + 1, g)
             top.setFlags(top.flags() & ~Qt.ItemIsUserCheckable)
             for f in g.files:
@@ -2118,8 +2135,8 @@ class MainWindow(QMainWindow):
                 if g.kind == "similar" and f is not g.keep:
                     qual_parts.append(f"{g.file_similarity_pct(f.path)}%")
                 c = QTreeWidgetItem([
-                    f.name + ("   ★ best" if f is g.keep else ""),
-                    f.folder or "(drive root)",
+                    f.name + ("  [KEPT]" if f is g.keep else ""),
+                    f.folder or "(root)",
                     human_size(f.size),
                     " · ".join(qual_parts),
                     f.best_date.strftime("%Y-%m-%d"),
@@ -2130,7 +2147,7 @@ class MainWindow(QMainWindow):
                 c.setFlags(c.flags() | Qt.ItemIsUserCheckable)
                 c.setCheckState(0, Qt.Checked if f.path in g.remove else Qt.Unchecked)
                 if f is g.keep:
-                    c.setForeground(0, QColor("#4ADE80"))
+                    c.setForeground(0, QColor("#439E72"))
                 top.addChild(c)
             self.tree.addTopLevelItem(top)
             top.setExpanded(True)
@@ -2523,13 +2540,13 @@ class MainWindow(QMainWindow):
             dest_preview = ", ".join(f"<b>{k}</b> ({v['files']})" for k, v in top_dests[:5])
             protected_n = sum(1 for b in self.res.bundles if b.action == "protect")
             before_html = (
-                f"<span style='color:#FBBF24'><b>BEFORE</b></span><br>"
-                f"<b>{len(self.plan):,}</b> items scattered across <b>{src_folders:,}</b> folder(s) · "
+                f"<span style='color:#D99126; font-family:Consolas; font-size:11px'><b>BEFORE</b></span><br>"
+                f"<b>{len(self.plan):,}</b> items across <b>{src_folders:,}</b> folder(s) · "
                 f"{c['duplicate']:,} duplicates ({human_size(dup_size)}) · {c['junk']:,} junk"
             )
             after_html = (
-                f"<span style='color:#4ADE80'><b>AFTER ({opt.mode.upper()})</b></span><br>"
-                f"Tidy layout: {dest_preview}"
+                f"<span style='color:#439E72; font-family:Consolas; font-size:11px'><b>AFTER ({opt.mode.upper()})</b></span><br>"
+                f"Layout: {dest_preview}"
                 + (f" · <b>{protected_n}</b> project bundle(s) untouched" if protected_n else "")
             )
             self.before_after.set_summary(before_html, after_html)
@@ -2557,7 +2574,7 @@ class MainWindow(QMainWindow):
             item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
             item.setTextAlignment(2, Qt.AlignRight | Qt.AlignVCenter)
             if node["name"] in (organizer.DUP_DIR, organizer.JUNK_DIR):
-                item.setForeground(0, QColor("#FBBF24" if node["name"] == organizer.DUP_DIR else "#94A3B8"))
+                item.setForeground(0, QColor("#D99126" if node["name"] == organizer.DUP_DIR else "#7A828F"))
             if parent_item is None:
                 self.plan_tree.addTopLevelItem(item)
             else:
@@ -2638,7 +2655,7 @@ class MainWindow(QMainWindow):
         for i, item in enumerate(rows):
             b_it = QTableWidgetItem(item["bucket"])
             b_it.setData(Qt.UserRole, item["path"])
-            b_it.setForeground(QColor("#FBBF24" if item["bucket"] == organizer.DUP_DIR else "#94A3B8"))
+            b_it.setForeground(QColor("#D99126" if item["bucket"] == organizer.DUP_DIR else "#7A828F"))
             self.quar_table.setItem(i, 0, b_it)
             self.quar_table.setItem(i, 1, QTableWidgetItem(item["name"]))
             self.quar_table.setItem(i, 2, QTableWidgetItem(item["rel"]))
@@ -2726,7 +2743,7 @@ class MainWindow(QMainWindow):
             self.hist.setItem(i, 4, e_it)
             status = f"Undone {l['undone']}" if l["undone"] else ("Cancelled (partial)" if l.get("cancelled") else "Applied")
             st_it = QTableWidgetItem(status)
-            st_it.setForeground(QColor("#94A3B8" if l["undone"] else "#4ADE80"))
+            st_it.setForeground(QColor("#7A828F" if l["undone"] else "#439E72"))
             self.hist.setItem(i, 5, st_it)
 
         active_ops = sum(1 for l in logs if not l["undone"])

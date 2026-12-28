@@ -1,19 +1,20 @@
-"""Virtualized Qt table models for Smart File Explorer and Dry-Run Plan Preview."""
+"""Virtualized Qt table models for File Explorer and Dry-Run Plan Preview."""
 from __future__ import annotations
 
 import os
-from datetime import datetime
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QFont
 
 from .. import organizer
 from ..categories import CATEGORY_COLORS
 from ..scanner import FileRecord, human_size
 
+_MONO_FONT = QFont("Consolas", 9)
+
 
 class FileExplorerModel(QAbstractTableModel):
-    HEAD = ["File", "Folder", "Category / Topic", "Size", "Date", "Details", "Status"]
+    HEAD = ["FILE", "FOLDER", "CATEGORY", "SIZE", "DATE", "DETAILS", "STATUS"]
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -53,13 +54,13 @@ class FileExplorerModel(QAbstractTableModel):
             if c == 0:
                 return f.name
             if c == 1:
-                return f.folder or "(drive root)"
+                return f.folder or "(root)"
             if c == 2:
                 if f.junk_reason:
-                    return f"Junk › {f.junk_reason}"
+                    return f"Junk / {f.junk_reason}"
                 if f.doc_topic:
-                    return f"Documents › {f.doc_topic}"
-                return f"{f.category} › {f.subcategory}"
+                    return f"Documents / {f.doc_topic}"
+                return f"{f.category} / {f.subcategory}"
             if c == 3:
                 return human_size(f.size)
             if c == 4:
@@ -85,12 +86,15 @@ class FileExplorerModel(QAbstractTableModel):
                 if f.excluded:
                     return "Excluded"
                 if f.bundle_path:
-                    return "Protected bundle"
+                    return "Protected"
                 if f.path in self.dup_paths:
                     return "Duplicate"
                 if f.junk_reason:
                     return "Junk"
                 return "Active"
+
+        if role == Qt.FontRole and c in (3, 4):
+            return _MONO_FONT
 
         if role == Qt.TextAlignmentRole and c == 3:
             return Qt.AlignRight | Qt.AlignVCenter
@@ -102,14 +106,14 @@ class FileExplorerModel(QAbstractTableModel):
                     return QColor(col)
             if c == 6:
                 if f.excluded:
-                    return QColor("#94A3B8")
+                    return QColor("#7A828F")
                 if f.bundle_path:
-                    return QColor("#A78BFA")
+                    return QColor("#89729E")
                 if f.path in self.dup_paths:
-                    return QColor("#FBBF24")
+                    return QColor("#D99126")
                 if f.junk_reason:
-                    return QColor("#94A3B8")
-                return QColor("#4ADE80")
+                    return QColor("#7A828F")
+                return QColor("#439E72")
 
         if role == Qt.ToolTipRole:
             tip = f"{f.path}\n{human_size(f.size)} · {f.best_date:%Y-%m-%d %H:%M} ({f.date_source})"
@@ -123,12 +127,12 @@ class FileExplorerModel(QAbstractTableModel):
 
 
 class PlanModel(QAbstractTableModel):
-    HEAD = ["Action", "File / Folder", "From", "To", "Reason", "Size"]
+    HEAD = ["ACTION", "ITEM", "FROM", "TO", "RULE", "SIZE"]
     COLORS = {
-        "organize": "#60A5FA",
-        "duplicate": "#FBBF24",
-        "junk": "#94A3B8",
-        "bundle": "#A78BFA",
+        "organize": "#5B84A8",
+        "duplicate": "#D99126",
+        "junk": "#7A828F",
+        "bundle": "#89729E",
     }
 
     def __init__(self, parent=None):
@@ -177,15 +181,15 @@ class PlanModel(QAbstractTableModel):
             if c == 0:
                 return {
                     "organize": "Organize",
-                    "duplicate": "→ Duplicates",
-                    "junk": "→ Junk",
+                    "duplicate": "Quarantine dup",
+                    "junk": "Quarantine junk",
                     "bundle": "Move bundle",
                 }.get(it.kind, it.kind)
             if c == 1:
                 return os.path.basename(it.src) + ("/" if it.is_bundle else "")
             if c == 2:
                 try:
-                    return os.path.dirname(os.path.relpath(it.src, self.root)) or "(drive root)"
+                    return os.path.dirname(os.path.relpath(it.src, self.root)) or "(root)"
                 except ValueError:
                     return os.path.dirname(it.src)
             if c == 3:
@@ -198,10 +202,12 @@ class PlanModel(QAbstractTableModel):
                 return it.reason
             if c == 5:
                 return human_size(it.size)
+        if role == Qt.FontRole and c == 5:
+            return _MONO_FONT
         if role == Qt.TextAlignmentRole and c == 5:
             return Qt.AlignRight | Qt.AlignVCenter
         if role == Qt.ForegroundRole and c == 0:
-            return QColor(self.COLORS.get(it.kind, "#CBD5E1"))
+            return QColor(self.COLORS.get(it.kind, "#B6BCC6"))
         if role == Qt.ToolTipRole:
             return f"{it.src}\n→ {it.dst}"
         return None

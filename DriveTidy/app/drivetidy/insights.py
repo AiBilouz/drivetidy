@@ -108,13 +108,13 @@ def build_health_report(res: ScanResult) -> HealthReport:
         score = 100
 
     if score >= 88:
-        grade, color = "Excellent", "#22C55E"
+        grade, color = "Excellent", "#439E72"
     elif score >= 70:
-        grade, color = "Good", "#38BDF8"
+        grade, color = "Good", "#5B84A8"
     elif score >= 48:
-        grade, color = "Needs Tidy", "#F59E0B"
+        grade, color = "Needs Tidy", "#D99126"
     else:
-        grade, color = "Cluttered", "#EF4444"
+        grade, color = "Cluttered", "#C9524F"
 
     # Build prioritized smart recommendations
     recs: list[Recommendation] = []
@@ -287,49 +287,53 @@ def export_html_report(res: ScanResult, path: str) -> None:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>DriveTidy Report — {html.escape(res.root)}</title>
+<title>DriveTidy Audit Report — {html.escape(res.root)}</title>
 <style>
-:root {{ --bg:#0b0e14; --card:#131823; --border:#232b3b; --text:#f1f5f9; --muted:#94a3b8; }}
+:root {{ --bg:#0B0C0E; --card:#131519; --border:#262A32; --text:#F0F1F3; --muted:#7A828F; --accent:#E59A2B; }}
 * {{ box-sizing:border-box; }}
-body {{ margin:0; padding:32px; background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; }}
-.wrap {{ max-width:1100px; margin:0 auto; }}
-h1 {{ margin:0 0 6px; font-size:26px; }}
-h2 {{ margin:26px 0 12px; font-size:17px; color:#e2e8f0; }}
-.muted {{ color:var(--muted); font-size:13px; }}
-.grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:14px; margin:20px 0; }}
-.card {{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; }}
-.kpi {{ font-size:24px; font-weight:700; margin-bottom:4px; }}
-.rec {{ background:var(--card); border:1px solid var(--border); border-left:4px solid #38bdf8; border-radius:10px; padding:12px 16px; margin-bottom:10px; }}
-.rec.high {{ border-left-color:#ef4444; }}
-.rec.medium {{ border-left-color:#f59e0b; }}
-.rec.success {{ border-left-color:#22c55e; }}
+body {{ margin:0; padding:36px; background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; }}
+.wrap {{ max-width:1080px; margin:0 auto; }}
+h1 {{ margin:0 0 6px; font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:26px; letter-spacing:0.2px; }}
+h2 {{ margin:28px 0 12px; font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:15px; letter-spacing:0.6px; text-transform:uppercase; color:#B6BCC6; }}
+.muted {{ color:var(--muted); font-size:12.5px; }}
+.ledger {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); background:var(--card); border:1px solid var(--border); border-radius:6px; margin:20px 0; overflow:hidden; }}
+.cell {{ padding:16px 18px; border-right:1px solid var(--border); }}
+.cell:last-child {{ border-right:none; }}
+.kpi {{ font-family:"Bahnschrift","Consolas",sans-serif; font-size:24px; font-weight:600; margin-bottom:4px; }}
+.micro {{ font-family:"Consolas",monospace; font-size:10.5px; letter-spacing:0.8px; text-transform:uppercase; color:var(--muted); }}
+.recs {{ background:var(--card); border:1px solid var(--border); border-radius:6px; overflow:hidden; }}
+.rec {{ padding:13px 16px; border-bottom:1px solid var(--border); border-left:2px solid var(--border); }}
+.rec:last-child {{ border-bottom:none; }}
+.rec.high {{ border-left-color:#C9524F; }}
+.rec.medium {{ border-left-color:var(--accent); }}
+.rec.success {{ border-left-color:#439E72; }}
 .rec-head {{ display:flex; justify-content:space-between; align-items:center; gap:12px; }}
-.rec p {{ margin:6px 0 0; color:var(--muted); font-size:13px; }}
-.pill {{ background:#1e293b; color:#cbd5e1; padding:3px 10px; border-radius:999px; font-size:12px; }}
-table {{ width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }}
-th, td {{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); font-size:13px; }}
-th {{ color:var(--muted); font-weight:600; background:#10151f; }}
-.num {{ text-align:right; font-variant-numeric:tabular-nums; }}
-.dot {{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; }}
-.bar-bg {{ height:10px; background:#1e2433; border-radius:999px; overflow:hidden; }}
-.bar {{ height:10px; border-radius:999px; }}
-@media print {{ body {{ background:#fff; color:#111; }} .card, .rec, table {{ background:#fff; border-color:#ddd; }} }}
+.rec p {{ margin:5px 0 0; color:var(--muted); font-size:12.5px; }}
+.pill {{ font-family:"Consolas",monospace; background:#1B1F26; color:#B6BCC6; border:1px solid var(--border); padding:2px 8px; border-radius:3px; font-size:11px; }}
+table {{ width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:6px; overflow:hidden; }}
+th, td {{ text-align:left; padding:9px 12px; border-bottom:1px solid var(--border); font-size:12.5px; }}
+th {{ font-family:"Consolas",monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); font-weight:600; background:#111316; }}
+.num {{ text-align:right; font-family:"Consolas",monospace; font-variant-numeric:tabular-nums; }}
+.dot {{ display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:8px; }}
+.bar-bg {{ height:6px; background:#21252D; border-radius:2px; overflow:hidden; }}
+.bar {{ height:6px; border-radius:2px; }}
+@media print {{ body {{ background:#FAF8F4; color:#17181B; }} .ledger, .recs, table {{ background:#FFF; border-color:#D8D3C6; }} }}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>DriveTidy Executive Drive Report</h1>
+  <h1>DriveTidy Storage Audit</h1>
   <div class="muted">Target: <strong>{html.escape(res.root)}</strong> &middot; Generated {datetime.now():%Y-%m-%d %H:%M}</div>
-  <div class="grid">
-    <div class="card"><div class="kpi" style="color:{health.color}">{health.score} / 100</div><div class="muted">Health Score ({html.escape(health.grade)})</div></div>
-    <div class="card"><div class="kpi">{len(res.files):,}</div><div class="muted">Total Files</div></div>
-    <div class="card"><div class="kpi">{human_size(res.total_size)}</div><div class="muted">Total Size</div></div>
-    <div class="card"><div class="kpi" style="color:#f59e0b">{human_size(dup_wasted)}</div><div class="muted">Exact Duplicate Waste</div></div>
-    <div class="card"><div class="kpi" style="color:#38bdf8">{len(res.bundles):,}</div><div class="muted">Protected Bundles</div></div>
-    <div class="card"><div class="kpi">{junk_count:,}</div><div class="muted">Junk Files</div></div>
+  <div class="ledger">
+    <div class="cell"><div class="kpi" style="color:{health.color}">{health.score}<span style="font-size:14px;color:var(--muted)">/100</span></div><div class="micro">Health · {html.escape(health.grade)}</div></div>
+    <div class="cell"><div class="kpi">{len(res.files):,}</div><div class="micro">Total Files</div></div>
+    <div class="cell"><div class="kpi">{human_size(res.total_size)}</div><div class="micro">Footprint</div></div>
+    <div class="cell"><div class="kpi" style="color:var(--accent)">{human_size(dup_wasted)}</div><div class="micro">Duplicate Waste</div></div>
+    <div class="cell"><div class="kpi">{len(res.bundles):,}</div><div class="micro">Protected Bundles</div></div>
+    <div class="cell"><div class="kpi">{junk_count:,}</div><div class="micro">Junk Files</div></div>
   </div>
-  <h2>Smart Recommendations</h2>
-  {rec_rows}
+  <h2>Actionable Findings</h2>
+  <div class="recs">{rec_rows}</div>
   <h2>Storage by Category</h2>
   <table><thead><tr><th>Category</th><th>Share</th><th class="num">Size</th><th class="num">Files</th></tr></thead>
   <tbody>{''.join(cat_rows)}</tbody></table>
