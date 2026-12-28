@@ -1,0 +1,15 @@
+# Bundled Python/Qt runtime & launcher (distributed via GitHub Releases)
+DriveTidy/runtime/
+DriveTidy/DriveTidy.exe
+
+# Release build artifacts
+release/
+
+# Python caches & temporary files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.log
+.DS_Store
+Thumbs.db
